@@ -17,6 +17,8 @@ Claude Code에서 아래 명령을 순서대로 실행하세요.
 /plugin install gemini-image@tport-skills
 /plugin install ondadrop@tport-skills
 /plugin install aws-cost-ledger-entry@tport-skills
+/plugin install progress-artifact@tport-skills
+/plugin install korean-wording@tport-skills
 ```
 
 설치가 완료되면 `/onda-slides`, `/product-docs`, `/llm-wiki`, `/gemini-image`, `/ondadrop` 같은 슬래시 명령으로 스킬을 바로 사용할 수 있습니다.
@@ -31,6 +33,8 @@ Claude Code에서 아래 명령을 순서대로 실행하세요.
 | [gemini-image](plugins/gemini-image) | 마크다운 글의 `[IMAGE]` 블록에서 Gemini API(Nano Banana)로 이미지 생성 | `/gemini-image article.md` |
 | [ondadrop](plugins/ondadrop) | `drop.tport.io`에 정적 사이트(폴더/파일) 배포 — 사내 비공개 URL + 외부 공유 링크 | `/ondadrop ./dist` |
 | [aws-cost-ledger-entry](plugins/aws-cost-ledger-entry) | 신규 AWS 자원 생성·확장 시 비용 대장에 대상·목적·예상 비용·ARN·태그 기재. hook 이 생성 명령을 감지해 기재를 강제 | 인프라 작업 중 자동 실행 |
+| [progress-artifact](plugins/progress-artifact) | 여러 Claude 세션·트랙으로 나눠 진행하는 작업의 현황판(claude.ai Artifact) 생성·갱신. 백본이 JSON 데이터로 페이지를 그린다 | `/progress-artifact 현황판 업데이트해줘` |
+| [korean-wording](plugins/korean-wording) | 한국어 PR·티켓·공지의 단어 선택을 "쓰지 않는 표현 → 쓰는 표현" 표에 맞춘다 | `/korean-wording 이 PR 본문 확인해줘` |
 
 ## 새 플러그인 기여
 

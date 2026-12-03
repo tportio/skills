@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 330" role="img" aria-label="Schematic: a scheduled trigger and a planned manual entry add jobs to the queue; the runner launches three job kinds one at a time, one live, one built, one blocked; results go to the tracker, with chat alerts planned; the old host writes to the tracker until cutover.">
+  <defs>
+    <marker id="ah" viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L8,4 L0,8 z" fill="currentColor"/>
+    </marker>
+  </defs>
+
+  <text class="col" x="106" y="22" text-anchor="middle">INPUTS</text>
+  <text class="col" x="356" y="22" text-anchor="middle">QUEUE</text>
+  <text class="col" x="631" y="22" text-anchor="middle">JOBS</text>
+  <text class="col" x="885" y="22" text-anchor="middle">RESULTS</text>
+
+  <rect class="band" x="506" y="36" width="250" height="214" rx="6"/>
+  <text class="col" x="518" y="53">ONE LANE · ONE AT A TIME</text>
+
+  <path class="flow" d="M196,78 H254" marker-end="url(#ah)"/>
+  <text class="lbl" x="225" y="72" text-anchor="middle">insert</text>
+  <path class="flow todo" d="M196,150 H254" marker-end="url(#ah)"/>
+  <path class="flow" d="M456,114 H486 V88 H514" marker-end="url(#ah)"/>
+  <path class="flow" d="M486,114 V150 H514" marker-end="url(#ah)"/>
+  <path class="flow warn" d="M486,150 V212 H514" marker-end="url(#ah)"/>
+  <path class="flow" d="M746,88 H804" marker-end="url(#ah)"/>
+  <text class="lbl" x="775" y="82" text-anchor="middle">writes</text>
+  <path class="flow todo" d="M746,150 H804" marker-end="url(#ah)"/>
+  <path class="flow todo" d="M456,296 H972 V88 H966" marker-end="url(#ah)"/>
+  <text class="lbl" x="714" y="289" text-anchor="middle">writes until cutover</text>
+  <text class="warn-t" x="631" y="266" text-anchor="middle">blocked: waiting on a dependency</text>
+
+  <g class="n-live">
+    <rect class="box" x="16" y="50" width="180" height="56" rx="6"/>
+    <text class="t" x="28" y="72">Scheduled trigger</text>
+    <text class="s" x="28" y="90">weekdays 09:00</text>
+    <g class="chip-a"><circle cx="182" cy="64" r="8"/><text x="182" y="68" text-anchor="middle">A</text></g>
+  </g>
+  <g class="n-todo">
+    <rect class="box" x="16" y="122" width="180" height="56" rx="6"/>
+    <text class="t" x="28" y="144">Manual entry</text>
+    <text class="s" x="28" y="162">planned · a label or a command</text>
+    <g class="chip-a"><circle cx="182" cy="136" r="8"/><text x="182" y="140" text-anchor="middle">A</text></g>
+  </g>
+
+  <g class="n-live">
+    <rect class="box" x="256" y="50" width="200" height="128" rx="6"/>
+    <text class="t" x="268" y="72">Queue</text>
+    <text class="s" x="268" y="90">one row per job</text>
+    <text class="m" x="268" y="114">queued → running</text>
+    <text class="m" x="268" y="130">→ done | failed</text>
+    <text class="s" x="268" y="160">where it lives</text>
+    <g class="chip-a"><circle cx="442" cy="64" r="8"/><text x="442" y="68" text-anchor="middle">A</text></g>
+  </g>
+
+  <g class="n-live">
+    <rect class="box" x="516" y="62" width="230" height="52" rx="6"/>
+    <text class="t" x="528" y="84">job.kind-a</text>
+    <text class="s" x="528" y="102">live since MM-DD</text>
+    <g class="chip-a"><circle cx="732" cy="76" r="8"/><text x="732" y="80" text-anchor="middle">A</text></g>
+  </g>
+  <g class="n-built">
+    <rect class="box" x="516" y="124" width="230" height="52" rx="6"/>
+    <text class="t" x="528" y="146">job.kind-b</text>
+    <text class="s" x="528" y="164">built · dry runs only</text>
+    <g class="chip-b"><circle cx="732" cy="138" r="8"/><text x="732" y="142" text-anchor="middle">B</text></g>
+  </g>
+  <g class="n-block">
+    <rect class="box" x="516" y="186" width="230" height="52" rx="6"/>
+    <text class="t" x="528" y="208">job.kind-c</text>
+    <text class="s" x="528" y="226">refused until the gate passes</text>
+    <g class="chip-c"><circle cx="732" cy="200" r="8"/><text x="732" y="204" text-anchor="middle">C</text></g>
+  </g>
+
+  <g class="n-live">
+    <rect class="box" x="806" y="62" width="158" height="52" rx="6"/>
+    <text class="t" x="818" y="84">Tracker</text>
+    <text class="s" x="818" y="102">tickets · comments</text>
+  </g>
+  <g class="n-todo">
+    <rect class="box" x="806" y="124" width="158" height="52" rx="6"/>
+    <text class="t" x="818" y="146">Chat alerts</text>
+    <text class="s" x="818" y="164">planned</text>
+  </g>
+
+  <g class="n-temp">
+    <rect class="box" x="16" y="272" width="440" height="48" rx="6"/>
+    <text class="t" x="28" y="292">Old host, until cutover</text>
+    <text class="s" x="28" y="310">two jobs still run here; track C retires them</text>
+    <g class="chip-c"><circle cx="442" cy="286" r="8"/><text x="442" y="290" text-anchor="middle">C</text></g>
+  </g>
+</svg>

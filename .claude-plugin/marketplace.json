@@ -56,6 +56,20 @@
       "description": "신규 AWS 자원 생성·확장 시 비용 대장에 대상·목적·예상 비용·ARN·태그를 자동 기재. 생성 명령을 hook 이 감지해 기재를 강제하고, Repo 태그가 빈 기재는 보내기 전에 차단",
       "version": "1.4.0",
       "keywords": ["aws", "cost", "billing", "infra", "onda"]
+    },
+    {
+      "name": "progress-artifact",
+      "source": "./plugins/progress-artifact",
+      "description": "여러 Claude 세션·트랙으로 나눠 진행하는 작업의 현황판(claude.ai Artifact)을 만들고 갱신한다. 고정된 백본이 JSON 데이터로 페이지를 그리므로 세션은 데이터 파일만 고친다. 산출물 진행 막대, 구조도, 트랙별 카드·타임라인, 읽는 사람이 할 일을 한 장에 보여 준다.",
+      "version": "1.4.1",
+      "keywords": ["progress", "status", "artifact", "handoff", "multi-session", "onda"]
+    },
+    {
+      "name": "korean-wording",
+      "source": "./plugins/korean-wording",
+      "description": "사람이 읽는 한국어 글(PR·티켓·커밋 메시지·배포 공지·알림 문구)의 단어 선택을 표 하나에 맞춘다. 쓰지 않기로 정한 표현, 대신 쓰는 표현, 찾는 정규식, 이유를 한 줄씩 적어 둔다.",
+      "version": "1.0.0",
+      "keywords": ["korean", "wording", "writing", "pr", "ticket", "onda"]
     }
   ]
 }

@@ -1,0 +1,115 @@
+{
+  "schema": 1,
+  "letter": "a",
+  "name": "Track A name",
+  "asOf": "2026-01-05 09:00 KST",
+  "session": {
+    "id": "0000aaaa",
+    "repo": "~/git/repo-a",
+    "status": "live",
+    "pill": "Working",
+    "doing": [
+      "What this session did or is doing, one item per line. The card shows the first item and opens to the rest.",
+      "A second item: a PR merged, a deploy, a ticket closed (`#12`, `PPLUS-1`).",
+      "A third item: what is running now."
+    ],
+    "next": {
+      "done": "The last finished step, with its time (01-05 08:40): a PR merged, a deploy, a ticket closed.",
+      "next": "The one next step; the same step as the first plan step on the timeline.",
+      "status": "Where the track stands in one line: on track, waiting, or blocked.",
+      "waits": "What the next step waits on, when something does: a person, a trigger or a date (here, C's plan)."
+    }
+  },
+  "handoff": {
+    "path": "~/plans/session-handoffs/2026-01-05-repo-a-topic-handoff.md"
+  },
+  "yours": {
+    "now": [
+      {
+        "text": "A decision, phrased as a question?",
+        "note": "What each answer leads to, and who is blocked until it is made."
+      }
+    ],
+    "next": [
+      {
+        "text": "Start the next plan with A",
+        "note": "What it needs from you first."
+      }
+    ],
+    "later": []
+  },
+  "strip": {
+    "status": "live",
+    "pill": "Live",
+    "eyebrow": "6 of 6 steps",
+    "body": "Running since 01-04 10:00. What it does in one sentence."
+  },
+  "lane": {
+    "meta": "Repo `repo-a` · sessions `0000aaa1` → `0000aaaa` · one line on the state",
+    "done": [
+      {
+        "when": "12-10 → 12-12",
+        "title": "Host and access set up",
+        "note": "What was built, and the setup log section that records it."
+      },
+      {
+        "when": "12-15",
+        "title": "Design agreed",
+        "note": "The decisions that matter later, and where they are written."
+      },
+      {
+        "when": "12-16 14:00",
+        "title": "Contract agreed with track B",
+        "note": "The interface both sides follow; the detail is in Additional information."
+      },
+      {
+        "when": "12-18 11:00",
+        "title": "Plan v4",
+        "note": "Three review rounds plus a contract review."
+      },
+      {
+        "when": "12-22",
+        "title": "PR #000 merged",
+        "note": "`abc1234`; what it contains, in one line."
+      },
+      {
+        "when": "12-23 16:00",
+        "title": "Deployed and tested on the host",
+        "note": "What was tested, and on what."
+      },
+      {
+        "when": "12-24 09:30",
+        "status": "block",
+        "title": "Something failed",
+        "note": "The cause, and the PR that fixed it. Keep failures in the history; they explain later choices."
+      },
+      {
+        "when": "12-29",
+        "title": "PR #000 merged and deployed",
+        "note": "`abc1234`; the check that proved the fix."
+      },
+      {
+        "when": "01-04 22:00",
+        "title": "First real run passed",
+        "note": "Job #00: what it showed, in numbers."
+      }
+    ],
+    "plan": [
+      {
+        "when": "next",
+        "title": "Next plan",
+        "note": "What it needs first, including anything from another track."
+      },
+      {
+        "when": "after release",
+        "title": "Failure alerts",
+        "note": "The ticket, and why it waits."
+      },
+      {
+        "when": "open",
+        "title": "Gaps found on the way",
+        "note": "The tickets that hold them."
+      }
+    ]
+  }
+}
