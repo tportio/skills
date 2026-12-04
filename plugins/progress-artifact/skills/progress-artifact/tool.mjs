@@ -2,11 +2,13 @@
 // progress-artifact page tool. Runs the renderer's own checks on a page folder before a publish.
 //
 //   node tool.mjs check <page-dir>   validate progress.json, every track-<letter>.json, each *.ko.json and shape files
-//   node tool.mjs stamp <page-dir>   write sourceHash into each *.ko.json, after a Korean translation is written
+//   node tool.mjs stamp <page-dir> <name.ko.json>...   write sourceHash into the named *.ko.json files only
 //   node tool.mjs preview <page-dir> [port]   serve the folder on 127.0.0.1 the way the artifact does (UTF-8, skeleton)
 //
 // A *.ko.json is shown only while its sourceHash matches the English file it was translated from, so `stamp` runs
-// right after a translation, and never after an English-only update.
+// right after a translation, and never after an English-only update. It takes the files translated this time by
+// name: a copy that was not translated again keeps its old hash, so the page goes on showing English for it and
+// `check` goes on saying so.
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 import http from "node:http";
@@ -16,9 +18,11 @@ import path from "node:path";
 const require = createRequire(import.meta.url);
 const { validate, svgFiles } = require("./render.js");
 
-const [cmd, dir, portArg] = process.argv.slice(2);
+const USAGE = "usage: node tool.mjs check <page-dir> | stamp <page-dir> <name.ko.json>... | preview <page-dir> [port]";
+const [cmd, dir, ...rest] = process.argv.slice(2);
+const portArg = rest[0];
 if (!["check", "stamp", "preview"].includes(cmd) || !dir) {
-  console.error("usage: node tool.mjs check|stamp|preview <page-dir> [port]");
+  console.error(USAGE);
   process.exit(2);
 }
 
@@ -46,10 +50,32 @@ const read = (name) => JSON.parse(fs.readFileSync(file(name), "utf8"));
 const sourceHash = (name) => createHash("sha256").update(fs.readFileSync(file(name))).digest("hex").slice(0, 16);
 const koFiles = () => fs.readdirSync(dir).filter((f) => f.endsWith(".ko.json"));
 
+const enOf = (ko) => ko.replace(/\.ko\.json$/, ".json");
+
 if (cmd === "stamp") {
-  for (const ko of koFiles()) {
-    const en = ko.replace(/\.ko\.json$/, ".json");
-    if (!exists(en)) { console.error(`${ko}: no ${en} beside it`); process.exitCode = 1; continue; }
+  // Stamp only the copies named on the command line (the ones translated this time). Nothing is written unless
+  // every name is good, so a typo cannot leave half of them stamped.
+  if (!rest.length) {
+    console.error("stamp: name the *.ko.json files you just translated, e.g. stamp <page-dir> track-a.ko.json");
+    console.error(USAGE);
+    process.exit(2);
+  }
+  const names = [], bad = [];
+  for (const arg of rest) {
+    const ko = path.basename(arg);
+    if (arg !== ko && path.resolve(arg) !== path.resolve(dir, ko)) bad.push(`${arg}: not a file in ${dir}`);
+    else if (!ko.endsWith(".ko.json")) bad.push(`${ko}: not a *.ko.json file`);
+    else if (!exists(ko)) bad.push(`${ko}: not found in ${dir}`);
+    else if (!exists(enOf(ko))) bad.push(`${ko}: no ${enOf(ko)} beside it`);
+    else if (!names.includes(ko)) names.push(ko);
+  }
+  if (bad.length) {
+    for (const b of bad) console.error(b);
+    console.error("stamp: nothing was written");
+    process.exit(1);
+  }
+  for (const ko of names) {
+    const en = enOf(ko);
     const data = read(ko);
     data.sourceHash = sourceHash(en);
     fs.writeFileSync(file(ko), JSON.stringify(data, null, 2) + "\n");

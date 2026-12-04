@@ -120,10 +120,12 @@ When asked:
 2. Translate each requested English file in full into `<name>.ko.json`. Statuses, letters, dates, paths and
    code stay as they are. Add `"lang": "ko"`. If the `korean-wording` or `fluent-korean` skill is installed, follow
    it.
-3. `tool.mjs stamp <dir>`, then `check`, then publish the `.ko.json` files (and `progress.json` if step 1 changed it).
+3. `tool.mjs stamp <dir> <name>.ko.json …`, naming only the files you translated in step 2, then `check`, then
+   publish those `.ko.json` files (and `progress.json` if step 1 changed it).
 
 A Korean copy shows only while its English file is unchanged. After an English update that part shows in English
-with a notice until someone asks for Korean again. Never stamp a copy you did not retranslate.
+with a notice until someone asks for Korean again. `stamp` writes only the files you name, so a copy you did not
+retranslate keeps its notice; never name one.
 
 ## Upgrade a page (only when asked)
 
@@ -185,5 +187,5 @@ asks to upgrade them. In the `tportio/skills` repo, bump the plugin `version` in
 | Publishing without `file_path` | The page file goes in every publish; `files` alone is refused. |
 | Writing the as-of line, `--segs`, jump buttons or "N earlier steps" by hand | The renderer computes them. |
 | Updating `*.ko.json` along with an English update | Korean is updated only on request. |
-| Running `stamp` without retranslating | The stale Korean would show as current. |
+| Naming a `*.ko.json` in `stamp` that you did not retranslate | The stale Korean would show as current. Name only this round's translations. |
 | Upgrading a backbone during a routine update | Upgrade only when asked. |

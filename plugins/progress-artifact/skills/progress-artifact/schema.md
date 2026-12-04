@@ -70,6 +70,6 @@ the schematic near its viewBox width; section diagrams have no minimum unless th
 ## *.ko.json (Korean copies)
 
 A full copy of one English file (`progress.ko.json`, `track-b.ko.json`), text translated, everything else the same,
-plus `"lang": "ko"` and the `sourceHash` that `node tool.mjs stamp <dir>` writes. The page shows it only while that
+plus `"lang": "ko"` and the `sourceHash` that `node tool.mjs stamp <dir> <name>.ko.json` writes. The page shows it only while that
 hash matches the English file; otherwise that part shows in English with a notice. A Korean diagram is
 `shape.ko.svg` named by the Korean copy's `shape.file`.
