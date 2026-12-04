@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "title": "Project Name",
+  "languages": ["en"],
+  "eyebrow": "Environment · host · account",
+  "summary": "Two or three sentences on what the system does, who is building it, and how the work is split. Name each session's track once here; the cards below carry the detail.",
+  "asOf": "2026-01-05 09:00 KST",
+  "facts": [
+    "Tool version on the host **x.y.z**",
+    "Login expires **2026-01-31 18:00 KST**"
+  ],
+  "deliverables": [
+    { "name": "Deliverable 1", "status": "live", "caption": "live since x.y.z" },
+    { "name": "Deliverable 2", "status": "live", "caption": "shipped, switch off" },
+    { "name": "Deliverable 3", "status": "built", "done": 38, "caption": "3 of 8 steps done" },
+    { "name": "Deliverable 4", "status": "block", "caption": "blocked on a decision" },
+    { "name": "Deliverable 5", "status": "todo", "caption": "not started" }
+  ],
+  "tracks": ["a", "b", "c"],
+  "shared": {
+    "now": [
+      { "text": "Something on the host no track owns", "note": "What was found, and the question it raises." }
+    ],
+    "next": [],
+    "later": [
+      { "text": "**Renew the login by 2026-01-31 18:00**", "note": "A hard date: do it even if everything else slips." }
+    ]
+  },
+  "kit": [
+    "Log in `ssh host-alias`",
+    "Status `tool-status`",
+    "Stop `tool-pause x.*` → `tool-stop x.*`"
+  ],
+  "stripExtra": [
+    { "title": "Old host", "status": "temp", "pill": "Temporary", "eyebrow": "until cutover", "body": "What still runs on the old setup and which track retires it." }
+  ],
+  "sections": [
+    {
+      "after": "strip",
+      "eyebrow": "Candidates · checked against `origin/develop` `abc1234`",
+      "title": "Which items to try first",
+      "body": ["One paragraph on how the rows were chosen and what rules them out. A free section holds content no module owns: a note, a comparison, a diagram file."],
+      "table": {
+        "columns": ["Item", "Change", "Size", "Use it for", "Verdict"],
+        "rows": [
+          ["TICKET-1", "What the change is", "1 line + spec", "Run 2 (job #28, 01-04 22:00): the result in one sentence", { "status": "live", "text": "Passed" }],
+          ["TICKET-2", "What the change is", "~30 lines", "Why it stopped", { "status": "block", "text": "Stopped: open decision" }],
+          ["TICKET-3", "What the change is", "250–400 lines", "Why later", { "status": "todo", "text": "Later" }]
+        ]
+      }
+    }
+  ],
+  "shape": {
+    "title": "How work moves through the system",
+    "legend": [
+      { "status": "live", "text": "Live" },
+      { "status": "built", "text": "Built, not live" },
+      { "status": "ready", "text": "Merged, awaiting deploy" },
+      { "status": "block", "text": "Blocked" },
+      { "status": "todo", "text": "Not started" },
+      { "status": "temp", "text": "Temporary" }
+    ],
+    "caption": "Two or three sentences that read the diagram for the viewer: what is live, what the dashed paths mean, and the one constraint the layout shows (here, one job at a time in the lane)."
+  },
+  "tracksIntro": "Where the tracks started from, in one sentence.",
+  "more": {
+    "hint": "Interfaces, plans and records, notes",
+    "topics": [
+      {
+        "title": "Interfaces between tracks",
+        "body": [
+          "One item per shared contract: what each side expects, whether they match, and the PR that settled it.",
+          "",
+          "- **Command map.** What track A reads, what track B provides, and whether they match.",
+          "- **Exit status.** The codes each side uses. A known gap is written here as a gap, with who accepted it."
+        ]
+      },
+      {
+        "title": "Plans and records",
+        "body": [
+          "- Design, agreed: `~/git/repo/docs/YYMMDD-design.md`",
+          "- Plan 1, for review: `~/plans/2026-01-05-repo-ticket-slug.md`",
+          "- Setup log: `~/git/repo/docs/YYMMDD-setup-log.md`"
+        ]
+      },
+      {
+        "title": "Notes",
+        "body": [
+          "Anything else worth keeping: a measurement, a rejected option and why, a command that is easy to forget.",
+          "",
+          "```",
+          "tool-status --since 2h",
+          "```"
+        ]
+      }
+    ]
+  }
+}

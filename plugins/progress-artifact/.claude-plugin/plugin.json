@@ -1,0 +1,5 @@
+{
+  "name": "progress-artifact",
+  "description": "여러 Claude 세션·트랙으로 나눠 진행하는 작업의 현황판(claude.ai Artifact)을 만들고 갱신한다. 고정된 백본이 JSON 데이터로 페이지를 그리므로 세션은 데이터 파일만 고친다. 산출물 진행 막대, 구조도, 트랙별 카드·타임라인, 읽는 사람이 할 일을 한 장에 보여 준다.",
+  "version": "1.4.1"
+}

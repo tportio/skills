@@ -1,0 +1,11 @@
+{
+  "name": "progress-artifact",
+  "version": "1.4.1",
+  "schema": 1,
+  "files": [
+    "index.html",
+    "style.css",
+    "render.js",
+    "backbone.json"
+  ]
+}

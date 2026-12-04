@@ -1,0 +1,758 @@
+<title>Project Name</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one engineering sheet. Header facts and the deliverables bar, who is doing what, what needs the reader, a status strip,
+   the system's shape, per-track timelines split by a "now" rule, then one collapsed text-only section for the rest.
+   Status is semantic colour (six states, the same on pills, progress bars, dots and diagram nodes); ownership is a lettered chip. */
+:root {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --fg: #1a1f29;
+  --muted: #5a6476;
+  --line: #d3d9e3;
+  /* status: live = done/running · built = exists, not live, or waiting · block = blocked/failed/hard date
+     · todo = not started · temp = temporary arrangement · ready = merged, waiting for the production deploy */
+  --live: #1d7f49;   --live-bg: #e3f3e9;
+  --built: #a86c06;  --built-bg: #fbefd8;
+  --block: #c03e0d;  --block-bg: #fde6dc;
+  --todo: #646e80;   --todo-bg: #eef1f5;
+  --temp: #4f5d75;   --temp-bg: #e9edf3;
+  --ready: #2f5fd0;  --ready-bg: #e4ebfb;
+  /* owners: sessions A–D, and the person reading (outlined chip) */
+  --sa: #6b47c6;  --sb: #1d6fb8;  --sc: #a8327a;  --sd: #0e7c8c;  --you: #3d4452;
+  --font-display: "IBM Plex Sans Condensed", "IBM Plex Sans KR", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "IBM Plex Sans", "IBM Plex Sans KR", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, "IBM Plex Sans KR", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11141a; --surface: #191d25; --fg: #e5e9f0; --muted: #9ca5b5; --line: #2b313c;
+    --live: #4fc48a;  --live-bg: #15301f;
+    --built: #e2ab45; --built-bg: #33270f;
+    --block: #f2875e; --block-bg: #3a1c11;
+    --todo: #8b94a5;  --todo-bg: #1f242d;
+    --temp: #a7b2c6;  --temp-bg: #232a35;
+    --ready: #7ea3f5; --ready-bg: #172340;
+    --sa: #a68cf5;  --sb: #5aa8e8;  --sc: #e57ab8;  --sd: #4fc3d4;  --you: #c2c9d6;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11141a; --surface: #191d25; --fg: #e5e9f0; --muted: #9ca5b5; --line: #2b313c;
+  --live: #4fc48a;  --live-bg: #15301f;
+  --built: #e2ab45; --built-bg: #33270f;
+  --block: #f2875e; --block-bg: #3a1c11;
+  --todo: #8b94a5;  --todo-bg: #1f242d;
+  --temp: #a7b2c6;  --temp-bg: #232a35;
+  --ready: #7ea3f5; --ready-bg: #172340;
+  --sa: #a68cf5;  --sb: #5aa8e8;  --sc: #e57ab8;  --sd: #4fc3d4;  --you: #c2c9d6;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+}
+.wrap {
+  max-width: 1180px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+  display: flex; flex-direction: column; gap: 44px;
+}
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(30px, 4.6vw, 44px); font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; }
+h2 { font-size: 22px; font-weight: 600; }
+h3 { font-size: 17px; font-weight: 600; }
+p { margin: 0; max-width: 72ch; }
+a { color: inherit; text-decoration-color: var(--muted); text-underline-offset: 2px; }
+a:focus-visible { outline: 2px solid var(--sb); outline-offset: 2px; border-radius: 2px; }
+code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.muted { color: var(--muted); }
+section { display: flex; flex-direction: column; gap: 16px; }
+.section-head { display: flex; flex-direction: column; gap: 6px; }
+
+/* header */
+header { display: flex; flex-direction: column; gap: 14px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 13.5px; color: var(--muted); }
+.facts b { color: var(--fg); font-weight: 600; }
+
+/* progress: the project's deliverables in delivery order, one segment each, last inside the header.
+   The bar's class is the deliverable's status. On b-built, --done draws the finished share when it can be
+   counted; without it the bar is hatched, which claims no number. */
+ol.progress {
+  --segs: 5;
+  list-style: none; margin: 4px 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(var(--segs), minmax(0, 1fr)); gap: 4px;
+}
+ol.progress .seg { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+ol.progress .bar { height: 10px; border-radius: 3px; border: 1px solid; }
+.b-live { background: var(--live); border-color: var(--live); }
+.b-built {
+  border-color: var(--built);
+  background:
+    linear-gradient(90deg, var(--built) var(--done, 0%), transparent var(--done, 0%)),
+    repeating-linear-gradient(135deg, var(--built-bg) 0 5px, var(--built) 5px 6.5px);
+}
+.b-block { background: var(--block-bg); border-color: var(--block); }
+.b-todo { background: var(--todo-bg); border-color: var(--todo); border-style: dashed; }
+.b-temp { background: var(--temp-bg); border-color: var(--temp); }
+.b-ready { background: var(--ready); border-color: var(--ready); }
+ol.progress .lab { font-size: 12.5px; color: var(--muted); }
+ol.progress .lab b { display: block; color: var(--fg); font-family: var(--font-display); font-size: 14px; font-weight: 600; }
+@media (max-width: 900px) { ol.progress { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; } }
+@media (max-width: 520px) { ol.progress { grid-template-columns: 1fr; } }
+
+/* card grids: --cols is the most columns; --min is the narrowest a card may get before the row wraps */
+.cards {
+  --cols: 3; --min: 230px;
+  display: grid; gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(var(--min), calc((100% - (var(--cols) - 1) * 12px) / var(--cols)))), 1fr));
+}
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0;
+}
+.card .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.card h3 { font-size: 16px; display: flex; gap: 8px; align-items: center; }
+.card > p { font-size: 13.5px; color: var(--muted); }
+.card ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; }
+.card li small { display: block; color: var(--muted); font-size: 12.5px; }
+.label { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.path { font-family: var(--font-mono); font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+
+/* sessions: the paragraph is the news, so it reads in full colour */
+.sessions .card > p { color: var(--fg); }
+.sessions .path { color: var(--fg); }
+.handoff { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--line); padding-top: 8px; margin-top: auto; }
+
+/* command kit under "your part" */
+.kit { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 13.5px; color: var(--muted); }
+.kit code { color: var(--fg); }
+
+/* status pills: the class is one of six; the text is free */
+.pill {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1px solid;
+}
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.p-live { color: var(--live); background: var(--live-bg); border-color: var(--live); }
+.p-built { color: var(--built); background: var(--built-bg); border-color: var(--built); }
+.p-block { color: var(--block); background: var(--block-bg); border-color: var(--block); }
+.p-todo { color: var(--todo); background: var(--todo-bg); border-color: var(--todo); border-style: dashed; }
+.p-temp { color: var(--temp); background: var(--temp-bg); border-color: var(--temp); }
+.p-ready { color: var(--ready); background: var(--ready-bg); border-color: var(--ready); }
+
+/* owner chips: a letter per session, an outlined name for the person */
+.own {
+  display: inline-grid; place-items: center; flex: none;
+  width: 22px; height: 22px; border-radius: 50%;
+  font-family: var(--font-mono); font-size: 11.5px; font-weight: 500; color: var(--surface);
+}
+.own-a { background: var(--sa); }
+.own-b { background: var(--sb); }
+.own-c { background: var(--sc); }
+.own-d { background: var(--sd); }
+.own-you { background: transparent; color: var(--you); border: 1.5px solid var(--you); width: auto; padding: 0 7px; border-radius: 11px; white-space: nowrap; }
+
+/* schematic */
+figure { margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.diagram-scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+.diagram-scroll svg { display: block; width: 100%; min-width: 900px; height: auto; color: var(--muted); }
+svg text { fill: var(--fg); font-family: var(--font-body); }
+svg .t { font-size: 13px; font-weight: 600; }
+svg .s { font-size: 11.5px; fill: var(--muted); }
+svg .m { font-family: var(--font-mono); font-size: 11px; fill: var(--muted); }
+svg .col { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; fill: var(--muted); }
+svg .lbl { font-size: 11px; fill: var(--muted); }
+svg .band { fill: var(--bg); stroke: var(--line); stroke-dasharray: 3 3; }
+svg .box { stroke-width: 1.5; }
+svg .n-live .box { fill: var(--live-bg); stroke: var(--live); }
+svg .n-built .box { fill: var(--built-bg); stroke: var(--built); }
+svg .n-block .box { fill: var(--block-bg); stroke: var(--block); }
+svg .n-todo .box { fill: var(--surface); stroke: var(--todo); stroke-dasharray: 5 4; }
+svg .n-temp .box { fill: var(--temp-bg); stroke: var(--temp); }
+svg .n-ready .box { fill: var(--ready-bg); stroke: var(--ready); }
+svg .n-todo .t { fill: var(--muted); }
+svg .chip-a circle { fill: var(--sa); }
+svg .chip-b circle { fill: var(--sb); }
+svg .chip-c circle { fill: var(--sc); }
+svg .chip-d circle { fill: var(--sd); }
+svg [class^="chip-"] text { fill: var(--surface); font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; }
+svg .flow { fill: none; stroke: currentColor; stroke-width: 1.4; }
+svg .flow.todo { stroke-dasharray: 5 4; }
+svg .flow.warn { stroke: var(--block); }
+svg .warn-t { fill: var(--block); font-size: 11px; font-weight: 600; }
+figcaption { font-size: 13.5px; color: var(--muted); max-width: 90ch; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; font-size: 13px; }
+.legend .item { display: inline-flex; align-items: center; gap: 7px; }
+
+/* track timelines: lanes sit side by side, each half the row wide, and the row scrolls sideways.
+   With 3+ lanes each one is 28px narrower, so the next lane's edge shows and says "there is more". */
+.head-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px 16px; }
+.jump { display: flex; gap: 6px; align-items: center; }
+.jump .label { margin-right: 2px; }
+.jump button.own { border: 0; padding: 0; cursor: pointer; }
+.jump button.own:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.lanes {
+  display: flex; gap: 16px; align-items: flex-start; position: relative;
+  overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 8px;
+}
+.lanes:focus-visible { outline: 2px solid var(--sb); outline-offset: 4px; border-radius: 8px; }
+.lanes > .lane { flex: 0 0 calc((100% - 16px) / 2); scroll-snap-align: start; }
+.lanes:has(> .lane:nth-child(3)) > .lane { flex-basis: calc((100% - 16px) / 2 - 28px); }
+.lanes > .lane:only-child { flex-basis: 100%; }
+@media (max-width: 720px) {
+  .lanes > .lane, .lanes:has(> .lane:nth-child(3)) > .lane { flex-basis: 86%; }
+}
+.lane {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  padding: 18px 18px 8px; display: flex; flex-direction: column; gap: 12px; min-width: 0;
+}
+.lane-head { display: flex; gap: 10px; align-items: flex-start; }
+.lane-head .own { width: 28px; height: 28px; font-size: 13px; }
+.lane-head div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lane-head p { font-size: 13px; color: var(--muted); }
+ol.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+ol.steps li {
+  display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 4px 12px;
+  padding: 9px 0; border-top: 1px solid var(--line);
+}
+ol.steps li:first-child { border-top: none; }
+ol.steps .dot { width: 12px; height: 12px; border-radius: 50%; margin-top: 5px; border: 2px solid; }
+.d-live { background: var(--live); border-color: var(--live); }
+.d-built { background: var(--built); border-color: var(--built); }
+.d-block { background: var(--block-bg); border-color: var(--block); }
+.d-todo { background: transparent; border-color: var(--todo); border-style: dashed; }
+.d-temp { background: var(--temp-bg); border-color: var(--temp); }
+.d-ready { background: var(--ready); border-color: var(--ready); }
+ol.steps .what { font-size: 14px; min-width: 0; }
+ol.steps .what small { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+ol.steps .when { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); white-space: nowrap; padding-top: 2px; font-variant-numeric: tabular-nums; }
+ol.steps li.now {
+  grid-template-columns: 1fr; padding: 6px 0; border-top: 2px solid var(--fg);
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+}
+ol.steps li.now + li { border-top: none; }
+
+/* earlier steps: a lane's finished steps except the last, collapsed by default. The summary gives their number and
+   date range; the last finished step, the "now" rule and the plan stay in view. */
+details.earlier { border-bottom: 1px solid var(--line); }
+details.earlier > summary {
+  cursor: pointer; list-style: none; padding: 8px 0;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--muted);
+}
+details.earlier > summary::-webkit-details-marker { display: none; }
+details.earlier > summary::before {
+  content: ""; width: 7px; height: 7px; margin: 0 4px 0 3px;
+  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg); transition: transform 0.15s;
+}
+details.earlier[open] > summary::before { transform: rotate(45deg); }
+details.earlier > summary b { color: var(--fg); font-weight: 600; }
+details.earlier > summary .when { font-family: var(--font-mono); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+details.earlier > summary:focus-visible { outline: 2px solid var(--sb); outline-offset: 2px; border-radius: 4px; }
+details.earlier > ol.steps { border-top: 1px solid var(--line); }
+details.earlier + ol.steps > li:first-child { border-top: none; }
+@media (prefers-reduced-motion: reduce) { details.earlier > summary::before { transition: none; } }
+
+/* tables */
+.table-scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 13.5px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-top: 1px solid var(--line); }
+thead th { border-top: none; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 500; background: var(--bg); }
+td:first-child { font-weight: 600; white-space: nowrap; }
+td .pill { margin-top: 1px; }
+
+/* your part: one row per track, one column per "when". A filled Now cell is tinted amber (waiting on someone):
+   something waits on the reader now. Below 760px each row becomes a block with labelled lists. */
+table.ask { min-width: 0; table-layout: fixed; }
+table.ask thead th:first-child { width: 200px; }
+table.ask tbody th { font-size: 14px; font-weight: 600; }
+table.ask .track { display: flex; gap: 8px; align-items: center; }
+table.ask ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+table.ask li small { display: block; color: var(--muted); font-size: 12.5px; }
+table.ask code { overflow-wrap: anywhere; }
+table.ask td.empty { color: var(--muted); }
+table.ask td:nth-child(2):not(.empty) { background: var(--built-bg); }
+.own-shared { background: transparent; border: 1.5px dashed var(--muted); }
+@media (max-width: 760px) {
+  table.ask thead { display: none; }
+  table.ask, table.ask tbody, table.ask th, table.ask td { display: block; width: auto; }
+  table.ask tr { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--line); }
+  table.ask tbody tr:first-child { border-top: none; }
+  table.ask th, table.ask td { border: none; padding: 0; }
+  table.ask td::before {
+    content: attr(data-when); display: block; margin-bottom: 4px;
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+  }
+  table.ask td.empty { display: none; }
+  table.ask td:nth-child(2):not(.empty) { padding: 8px 10px; border-radius: 6px; }
+}
+
+/* additional information: one collapsed section at the end, text only (no pills, chips or cards inside) */
+details.more { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+details.more > summary {
+  cursor: pointer; list-style: none; padding: 14px 16px;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px;
+}
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::before {
+  content: ""; align-self: center; width: 7px; height: 7px; margin: 0 2px;
+  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  transform: rotate(-45deg); transition: transform 0.15s;
+}
+details.more[open] > summary::before { transform: rotate(45deg); }
+details.more > summary:focus-visible { outline: 2px solid var(--sb); outline-offset: 2px; border-radius: 8px; }
+details.more > summary span { font-size: 13.5px; color: var(--muted); }
+.more-body {
+  border-top: 1px solid var(--line); padding: 16px 16px 20px;
+  display: flex; flex-direction: column; gap: 22px; font-size: 14px;
+}
+.more-body .topic { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.more-body h3 { font-size: 15px; }
+.more-body ul, .more-body ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; max-width: 90ch; }
+.more-body code { overflow-wrap: anywhere; }
+.more-body pre {
+  margin: 0; overflow-x: auto; font-family: var(--font-mono); font-size: 12.5px;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px;
+}
+@media (prefers-reduced-motion: reduce) { details.more > summary::before { transition: none; } }
+
+@media (max-width: 720px) {
+  ol.steps li { grid-template-columns: 18px minmax(0, 1fr); }
+  ol.steps .when { grid-column: 2; padding-top: 0; }
+  ol.steps li.now { grid-template-columns: 1fr; }
+}
+</style>
+
+<div class="wrap">
+
+<!-- MODULE header (always). Eyebrow = where it runs; facts = as-of stamps, versions, hard dates. -->
+<header>
+  <span class="eyebrow">Environment · host · account</span>
+  <h1>Project Name</h1>
+  <p>Two or three sentences on what the system does, who is building it, and how the work is split. Name each session's track
+  once here; the cards below carry the detail.</p>
+  <div class="facts">
+    <span>Tracks A and B as of <b>YYYY-MM-DD HH:MM KST</b> · track C as of <b>YYYY-MM-DD HH:MM KST</b></span>
+    <span>Tool version on the host <b>x.y.z</b></span>
+    <span>Login expires <b>YYYY-MM-DD HH:MM KST</b></span>
+  </div>
+  <!-- MODULE progress (the project ships 3–7 deliverables in a fixed order that do not map one-to-one to tracks).
+       Stays inside <header>, last. One <li> per deliverable in delivery order; set --segs to their number.
+       Bar class = is it delivered: b-live shipped (even behind a switch that is off), b-ready merged and only
+       the deploy is left, b-built under way,
+       b-block blocked, b-todo not started, b-temp a stopgap. On b-built, style="--done:38%" draws a counted
+       share (3 of 8, rounded to a whole percent); leave it out when nothing can be counted. Caption = the name in
+       bold, then its state in 2–6 words. No sentence that counts deliverables, and no deliverable cards in the strip. -->
+  <ol class="progress" style="--segs:5" aria-label="Deliverables, in delivery order">
+    <li class="seg"><span class="bar b-live"></span><span class="lab"><b>Deliverable 1</b>live since x.y.z</span></li>
+    <li class="seg"><span class="bar b-live"></span><span class="lab"><b>Deliverable 2</b>shipped, switch off</span></li>
+    <li class="seg"><span class="bar b-built" style="--done:38%"></span><span class="lab"><b>Deliverable 3</b>3 of 8 steps done</span></li>
+    <li class="seg"><span class="bar b-block"></span><span class="lab"><b>Deliverable 4</b>blocked on a decision</span></li>
+    <li class="seg"><span class="bar b-todo"></span><span class="lab"><b>Deliverable 5</b>not started</span></li>
+  </ol>
+</header>
+
+<!-- MODULE sessions (2+ Claude sessions). One card per live session: what it is doing now, its one next step
+     (with what that step waits on, including another session), and where to resume. -->
+<section aria-labelledby="h-sess">
+  <div class="section-head">
+    <span class="eyebrow">Session status · YYYY-MM-DD HH:MM KST</span>
+    <h2 id="h-sess">Which session is doing what, and where to resume it</h2>
+  </div>
+  <div class="cards sessions" style="--cols:3">
+    <div class="card">
+      <div class="top"><h3><span class="own own-a">A</span>Track A name</h3><span class="pill p-live">Working</span></div>
+      <span class="label">session 0000aaaa · <code>~/git/repo-a</code></span>
+      <p>What this session is doing right now. One or two sentences.</p>
+      <p><span class="label">Next</span> Its one next step, and what it waits on (here, C's plan).</p>
+      <div class="handoff"><span class="label">Latest handoff</span><span class="path">~/plans/session-handoffs/YYYY-MM-DD-repo-a-topic-handoff.md</span></div>
+    </div>
+    <div class="card">
+      <div class="top"><h3><span class="own own-b">B</span>Track B name</h3><span class="pill p-built">Waiting for tonight</span></div>
+      <span class="label">session 0000bbbb · <code>~/git/repo-b</code></span>
+      <p>What it waits on.</p>
+      <p><span class="label">Next</span> When to resume it, as an absolute time (MM-DD 22:00), and what to check first.</p>
+      <div class="handoff"><span class="label">Handoff to resume from</span><span class="path">~/plans/session-handoffs/YYYY-MM-DD-repo-b-topic-handoff.md</span></div>
+    </div>
+    <div class="card">
+      <div class="top"><h3><span class="own own-c">C</span>Track C name</h3><span class="pill p-built">Waiting for your review</span></div>
+      <span class="label">session 0000cccc · <code>~/git/repo-c</code></span>
+      <p>Which document waits for the reader, by path.</p>
+      <p><span class="label">Next</span> What happens after approval.</p>
+      <div class="handoff"><span class="label">Handoff to resume from</span><span class="path">~/plans/session-handoffs/YYYY-MM-DD-repo-c-topic-handoff.md</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- MODULE yours (the reader must decide or act). One row per track in letter order, then a "Shared" row for the
+     host, logins and anything no track owns. Columns: Now / Next / Later. An empty cell is class="empty" with "—".
+     A filled Now cell is tinted on its own. Bold marks a hard date. The kit row lists the commands the reader needs. -->
+<section aria-labelledby="h-yours">
+  <div class="section-head">
+    <span class="eyebrow">Your part · YYYY-MM-DD HH:MM KST</span>
+    <h2 id="h-yours">What needs you, track by track</h2>
+  </div>
+  <div class="table-scroll">
+    <table class="ask">
+      <thead><tr><th scope="col">Track</th><th scope="col">Now</th><th scope="col">Next</th><th scope="col">Later</th></tr></thead>
+      <tbody>
+        <tr>
+          <th scope="row"><span class="track"><span class="own own-a">A</span>Track A name</span></th>
+          <td data-when="Now"><ul><li>A decision, phrased as a question?<small>What each answer leads to, and who is blocked until it is made.</small></li></ul></td>
+          <td data-when="Next"><ul><li>Start the next plan with A<small>What it needs from you first.</small></li></ul></td>
+          <td data-when="Later" class="empty">—</td>
+        </tr>
+        <tr>
+          <th scope="row"><span class="track"><span class="own own-b">B</span>Track B name</span></th>
+          <td data-when="Now" class="empty">—</td>
+          <td data-when="Next"><ul><li>Look at the first real report<small>When it posts, and what to compare it with.</small></li></ul></td>
+          <td data-when="Later"><ul><li>A deferred choice<small>Why it can wait, and until when.</small></li></ul></td>
+        </tr>
+        <tr>
+          <th scope="row"><span class="track"><span class="own own-c">C</span>Track C name</span></th>
+          <td data-when="Now"><ul><li>Review Plan 1<small><code>~/plans/YYYY-MM-DD-repo-c-slug.md</code>. What changed since the last revision, and the choices that come with it.</small></li></ul></td>
+          <td data-when="Next"><ul><li>Your steps on the host<small>A secret to store or a migration to apply, and where.</small></li></ul></td>
+          <td data-when="Later" class="empty">—</td>
+        </tr>
+        <tr>
+          <th scope="row"><span class="track"><span class="own own-shared"></span>Shared</span></th>
+          <td data-when="Now"><ul><li>Something on the host no track owns<small>What was found, and the question it raises.</small></li></ul></td>
+          <td data-when="Next" class="empty">—</td>
+          <td data-when="Later"><ul><li><b>Renew the login by YYYY-MM-DD HH:MM</b><small>A hard date: do it even if everything else slips.</small></li></ul></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="kit">
+    <span>Log in <code>ssh host-alias</code></span>
+    <span>Status <code>tool-status</code></span>
+    <span>Stop <code>tool-pause x.*</code> → <code>tool-stop x.*</code></span>
+  </div>
+</section>
+
+<!-- MODULE strip (2+ tracks). One card per track: state pill, progress eyebrow, 1–3 sentences, owner chip.
+     Set --cols to the number of tracks (up to 5). This is the home of each track's current state. -->
+<section aria-labelledby="h-status">
+  <div class="section-head">
+    <span class="eyebrow">Status by track</span>
+    <h2 id="h-status">Where each track stands</h2>
+  </div>
+  <div class="cards" style="--cols:5; --min:190px">
+    <div class="card">
+      <div class="top"><h3>Track A</h3><span class="pill p-live">Live</span></div>
+      <span class="eyebrow">6 of 6 steps</span>
+      <p>Running since MM-DD HH:MM. What it does in one sentence. Owner <span class="own own-a">A</span></p>
+    </div>
+    <div class="card">
+      <div class="top"><h3>Track B</h3><span class="pill p-built">Built</span></div>
+      <span class="eyebrow">merged · not running yet</span>
+      <p>What is built, and the one thing that keeps it from running. Owner <span class="own own-b">B</span></p>
+    </div>
+    <div class="card">
+      <div class="top"><h3>Track C</h3><span class="pill p-block">Blocked</span></div>
+      <span class="eyebrow">since MM-DD</span>
+      <p>What blocks it and who can clear it. Owner <span class="own own-c">C</span></p>
+    </div>
+    <div class="card">
+      <div class="top"><h3>Track D</h3><span class="pill p-todo">Not started</span></div>
+      <span class="eyebrow">design only</span>
+      <p>What starts it. Owner <span class="own own-d">D</span></p>
+    </div>
+    <div class="card">
+      <div class="top"><h3>Old host</h3><span class="pill p-temp">Temporary</span></div>
+      <span class="eyebrow">until cutover</span>
+      <p>What still runs on the old setup and which track retires it.</p>
+    </div>
+  </div>
+</section>
+
+<!-- MODULE table (optional, ad hoc). A pick list or comparison; the last column is a verdict pill. -->
+<section aria-labelledby="h-pick">
+  <div class="section-head">
+    <span class="eyebrow">Candidates · checked against <code>origin/develop</code> <code>abc1234</code></span>
+    <h2 id="h-pick">Which items to try first</h2>
+    <p class="muted">One paragraph on how the rows were chosen and what rules them out.</p>
+  </div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Item</th><th>Change</th><th>Size</th><th>Use it for</th><th>Verdict</th></tr></thead>
+      <tbody>
+        <tr><td>TICKET-1</td><td>What the change is</td><td>1 line + spec</td><td>Run 2 (job #28, MM-DD HH:MM): the result in one sentence</td><td><span class="pill p-live">Passed</span></td></tr>
+        <tr><td>TICKET-2</td><td>What the change is</td><td>~30 lines</td><td>Why it stopped</td><td><span class="pill p-block">Stopped: open decision</span></td></tr>
+        <tr><td>TICKET-3</td><td>What the change is</td><td>250–400 lines</td><td>Why later</td><td><span class="pill p-todo">Later</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- MODULE shape (the system has a flow). Columns left to right; node class = status; chip = owner;
+     dashed flow = a path that does not exist yet. Keep svg min-width near the viewBox width so text stays legible. -->
+<section aria-labelledby="h-shape">
+  <div class="section-head">
+    <span class="eyebrow">The shape</span>
+    <h2 id="h-shape">How work moves through the system</h2>
+  </div>
+  <figure>
+    <div class="diagram-scroll">
+      <svg viewBox="0 0 980 330" role="img" aria-label="Schematic: a scheduled trigger and a planned manual entry add jobs to the queue; the runner launches three job kinds one at a time, one live, one built, one blocked; results go to the tracker, with chat alerts planned; the old host writes to the tracker until cutover.">
+        <defs>
+          <marker id="ah" viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+            <path d="M0,0 L8,4 L0,8 z" fill="currentColor"/>
+          </marker>
+        </defs>
+
+        <text class="col" x="106" y="22" text-anchor="middle">INPUTS</text>
+        <text class="col" x="356" y="22" text-anchor="middle">QUEUE</text>
+        <text class="col" x="631" y="22" text-anchor="middle">JOBS</text>
+        <text class="col" x="885" y="22" text-anchor="middle">RESULTS</text>
+
+        <rect class="band" x="506" y="36" width="250" height="214" rx="6"/>
+        <text class="col" x="518" y="53">ONE LANE · ONE AT A TIME</text>
+
+        <path class="flow" d="M196,78 H254" marker-end="url(#ah)"/>
+        <text class="lbl" x="225" y="72" text-anchor="middle">insert</text>
+        <path class="flow todo" d="M196,150 H254" marker-end="url(#ah)"/>
+        <path class="flow" d="M456,114 H486 V88 H514" marker-end="url(#ah)"/>
+        <path class="flow" d="M486,114 V150 H514" marker-end="url(#ah)"/>
+        <path class="flow warn" d="M486,150 V212 H514" marker-end="url(#ah)"/>
+        <path class="flow" d="M746,88 H804" marker-end="url(#ah)"/>
+        <text class="lbl" x="775" y="82" text-anchor="middle">writes</text>
+        <path class="flow todo" d="M746,150 H804" marker-end="url(#ah)"/>
+        <path class="flow todo" d="M456,296 H972 V88 H966" marker-end="url(#ah)"/>
+        <text class="lbl" x="714" y="289" text-anchor="middle">writes until cutover</text>
+        <text class="warn-t" x="631" y="266" text-anchor="middle">blocked: waiting on a dependency</text>
+
+        <g class="n-live">
+          <rect class="box" x="16" y="50" width="180" height="56" rx="6"/>
+          <text class="t" x="28" y="72">Scheduled trigger</text>
+          <text class="s" x="28" y="90">weekdays 09:00</text>
+          <g class="chip-a"><circle cx="182" cy="64" r="8"/><text x="182" y="68" text-anchor="middle">A</text></g>
+        </g>
+        <g class="n-todo">
+          <rect class="box" x="16" y="122" width="180" height="56" rx="6"/>
+          <text class="t" x="28" y="144">Manual entry</text>
+          <text class="s" x="28" y="162">planned · a label or a command</text>
+          <g class="chip-a"><circle cx="182" cy="136" r="8"/><text x="182" y="140" text-anchor="middle">A</text></g>
+        </g>
+
+        <g class="n-live">
+          <rect class="box" x="256" y="50" width="200" height="128" rx="6"/>
+          <text class="t" x="268" y="72">Queue</text>
+          <text class="s" x="268" y="90">one row per job</text>
+          <text class="m" x="268" y="114">queued → running</text>
+          <text class="m" x="268" y="130">→ done | failed</text>
+          <text class="s" x="268" y="160">where it lives</text>
+          <g class="chip-a"><circle cx="442" cy="64" r="8"/><text x="442" y="68" text-anchor="middle">A</text></g>
+        </g>
+
+        <g class="n-live">
+          <rect class="box" x="516" y="62" width="230" height="52" rx="6"/>
+          <text class="t" x="528" y="84">job.kind-a</text>
+          <text class="s" x="528" y="102">live since MM-DD</text>
+          <g class="chip-a"><circle cx="732" cy="76" r="8"/><text x="732" y="80" text-anchor="middle">A</text></g>
+        </g>
+        <g class="n-built">
+          <rect class="box" x="516" y="124" width="230" height="52" rx="6"/>
+          <text class="t" x="528" y="146">job.kind-b</text>
+          <text class="s" x="528" y="164">built · dry runs only</text>
+          <g class="chip-b"><circle cx="732" cy="138" r="8"/><text x="732" y="142" text-anchor="middle">B</text></g>
+        </g>
+        <g class="n-block">
+          <rect class="box" x="516" y="186" width="230" height="52" rx="6"/>
+          <text class="t" x="528" y="208">job.kind-c</text>
+          <text class="s" x="528" y="226">refused until the gate passes</text>
+          <g class="chip-c"><circle cx="732" cy="200" r="8"/><text x="732" y="204" text-anchor="middle">C</text></g>
+        </g>
+
+        <g class="n-live">
+          <rect class="box" x="806" y="62" width="158" height="52" rx="6"/>
+          <text class="t" x="818" y="84">Tracker</text>
+          <text class="s" x="818" y="102">tickets · comments</text>
+        </g>
+        <g class="n-todo">
+          <rect class="box" x="806" y="124" width="158" height="52" rx="6"/>
+          <text class="t" x="818" y="146">Chat alerts</text>
+          <text class="s" x="818" y="164">planned</text>
+        </g>
+
+        <g class="n-temp">
+          <rect class="box" x="16" y="272" width="440" height="48" rx="6"/>
+          <text class="t" x="28" y="292">Old host, until cutover</text>
+          <text class="s" x="28" y="310">two jobs still run here; track C retires them</text>
+          <g class="chip-c"><circle cx="442" cy="286" r="8"/><text x="442" y="290" text-anchor="middle">C</text></g>
+        </g>
+      </svg>
+    </div>
+    <div class="legend" aria-label="Legend">
+      <span class="item"><span class="pill p-live">Live</span></span>
+      <span class="item"><span class="pill p-built">Built, not live</span></span>
+      <span class="item"><span class="pill p-ready">Merged, awaiting deploy</span></span>
+      <span class="item"><span class="pill p-block">Blocked</span></span>
+      <span class="item"><span class="pill p-todo">Not started</span></span>
+      <span class="item"><span class="pill p-temp">Temporary</span></span>
+      <span class="item"><span class="own own-a">A</span> track A session</span>
+      <span class="item"><span class="own own-b">B</span> track B session</span>
+      <span class="item"><span class="own own-c">C</span> track C session</span>
+    </div>
+    <figcaption>Two or three sentences that read the diagram for the viewer: what is live, what the dashed paths mean,
+    and the one constraint the layout shows (here, one job at a time in the lane).</figcaption>
+  </figure>
+</section>
+
+<!-- MODULE tracks (always). One lane per track, side by side in letter order, each half the row wide; the row
+     scrolls sideways. Lines above li.now are done; below are plans. With 2+ finished steps, every finished step but
+     the last goes into details.earlier (closed; summary = "N earlier steps" and their first → last date), so a lane
+     shows its last finished step, "now" and the plan. Each lane has id="lane-<letter>", and the jump buttons point at
+     those ids (the script shows them only when the row overflows). Detail lives here, in <small>; other sections
+     point to it. -->
+<section aria-labelledby="h-tracks">
+  <div class="section-head">
+    <span class="eyebrow">Tracks</span>
+    <div class="head-row">
+      <h2 id="h-tracks">Who built what, and where each one stands</h2>
+      <div class="jump" hidden>
+        <span class="label">Jump to</span>
+        <button type="button" class="own own-a" data-lane="lane-a" aria-label="Track A">A</button>
+        <button type="button" class="own own-b" data-lane="lane-b" aria-label="Track B">B</button>
+        <button type="button" class="own own-c" data-lane="lane-c" aria-label="Track C">C</button>
+      </div>
+    </div>
+    <p class="muted">Where the tracks started from, in one sentence. Lines above “now” are done.</p>
+  </div>
+  <div class="lanes" aria-label="Track timelines">
+    <div class="lane" id="lane-a">
+      <div class="lane-head">
+        <span class="own own-a">A</span>
+        <div>
+          <h3>Track A name</h3>
+          <p>Repo <code>repo-a</code> · sessions <code>0000aaa1</code> → <code>0000aaaa</code> · one line on the state</p>
+        </div>
+      </div>
+      <details class="earlier">
+        <summary><b>8 earlier steps</b><span class="when">MM-DD → MM-DD</span></summary>
+        <ol class="steps">
+        <li><span class="dot d-live"></span><span class="what">Host and access set up<small>What was built, and the setup log section that records it.</small></span><span class="when">MM-DD → MM-DD</span></li>
+        <li><span class="dot d-live"></span><span class="what">Design agreed<small>The decisions that matter later, and where they are written.</small></span><span class="when">MM-DD</span></li>
+        <li><span class="dot d-live"></span><span class="what">Contract agreed with track B<small>The interface both sides follow; the detail is in Additional information.</small></span><span class="when">MM-DD HH:MM</span></li>
+        <li><span class="dot d-live"></span><span class="what">Plan v4<small>Three review rounds plus a contract review.</small></span><span class="when">MM-DD HH:MM</span></li>
+        <li><span class="dot d-live"></span><span class="what">PR #000 merged<small><code>abc1234</code>; what it contains, in one line.</small></span><span class="when">MM-DD</span></li>
+        <li><span class="dot d-live"></span><span class="what">Deployed and tested on the host<small>What was tested, and on what.</small></span><span class="when">MM-DD HH:MM</span></li>
+        <li><span class="dot d-block"></span><span class="what">Something failed<small>The cause, and the PR that fixed it. Keep failures in the history; they explain later choices.</small></span><span class="when">MM-DD HH:MM</span></li>
+        <li><span class="dot d-live"></span><span class="what">PR #000 merged and deployed<small><code>abc1234</code>; the check that proved the fix.</small></span><span class="when">MM-DD</span></li>
+        </ol>
+      </details>
+      <ol class="steps">
+        <li><span class="dot d-live"></span><span class="what">First real run passed<small>Job #00: what it showed, in numbers.</small></span><span class="when">MM-DD HH:MM</span></li>
+        <li class="now">now · YYYY-MM-DD</li>
+        <li><span class="dot d-todo"></span><span class="what">Next plan<small>What it needs first, including anything from another track.</small></span><span class="when">next</span></li>
+        <li><span class="dot d-todo"></span><span class="what">Failure alerts<small>The ticket, and why it waits.</small></span><span class="when">after release</span></li>
+        <li><span class="dot d-todo"></span><span class="what">Gaps found on the way<small>The tickets that hold them.</small></span><span class="when">open</span></li>
+      </ol>
+    </div>
+    <div class="lane" id="lane-b">
+      <div class="lane-head">
+        <span class="own own-b">B</span>
+        <div>
+          <h3>Track B name</h3>
+          <p>Repo <code>repo-b</code> · sessions <code>0000bbb1</code> → <code>0000bbbb</code></p>
+        </div>
+      </div>
+      <details class="earlier">
+        <summary><b>2 earlier steps</b><span class="when">MM-DD → MM-DD</span></summary>
+        <ol class="steps">
+        <li><span class="dot d-live"></span><span class="what">Plan 1 written<small>Revision and review rounds.</small></span><span class="when">MM-DD</span></li>
+        <li><span class="dot d-built"></span><span class="what">Built, waiting for its first real run<small>What the first run must show.</small></span><span class="when">MM-DD HH:MM</span></li>
+        </ol>
+      </details>
+      <ol class="steps">
+        <li><span class="dot d-ready"></span><span class="what">PR #000 merged, waiting for the deploy<small>What ships with the next release; any dev check still open.</small></span><span class="when">MM-DD HH:MM</span></li>
+        <li class="now">now · YYYY-MM-DD</li>
+        <li><span class="dot d-todo"></span><span class="what">First real run<small>Which checks to read after it.</small></span><span class="when">MM-DD HH:MM</span></li>
+      </ol>
+    </div>
+    <div class="lane" id="lane-c">
+      <div class="lane-head">
+        <span class="own own-c">C</span>
+        <div>
+          <h3>Track C name</h3>
+          <p>Repo <code>repo-c</code> · records in <code>~/git/repo-c/docs</code> · sessions <code>0000cccc</code></p>
+        </div>
+      </div>
+      <details class="earlier">
+        <summary><b>1 earlier step</b><span class="when">until cutover</span></summary>
+        <ol class="steps">
+        <li><span class="dot d-temp"></span><span class="what">Runs on the old host<small>What it still does there, and as whom.</small></span><span class="when">until cutover</span></li>
+        </ol>
+      </details>
+      <ol class="steps">
+        <li><span class="dot d-live"></span><span class="what">Decisions with the reader<small>The choices made, in one sentence each.</small></span><span class="when">MM-DD HH:MM</span></li>
+        <li class="now">now · YYYY-MM-DD</li>
+        <li><span class="dot d-todo"></span><span class="what">Plan review <span class="own own-you">You</span><small><code>~/plans/YYYY-MM-DD-repo-c-slug.md</code></small></span><span class="when">next</span></li>
+        <li><span class="dot d-todo"></span><span class="what">Step 1 of the cutover<small>What moves, and how to roll it back.</small></span><span class="when">after plan</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- MODULE more (always, always last). Collapsed and text only: interfaces between tracks, plans and records,
+     notes, anything a reader may want but should not have to scroll past. No pills, chips, cards or diagrams here. -->
+<section aria-labelledby="h-more">
+  <details class="more">
+    <summary><h2 id="h-more">Additional information</h2><span>Interfaces, plans and records, notes</span></summary>
+    <div class="more-body">
+      <div class="topic">
+        <h3>Interfaces between tracks</h3>
+        <p>One item per shared contract: what each side expects, whether they match, and the PR that settled it.</p>
+        <ul>
+          <li><b>Command map.</b> What track A reads, what track B provides, and whether they match.</li>
+          <li><b>Exit status.</b> The codes each side uses. A known gap is written here as a gap, with who accepted it.</li>
+        </ul>
+      </div>
+      <div class="topic">
+        <h3>Plans and records</h3>
+        <ul>
+          <li>Design, agreed: <code>~/git/repo/docs/YYMMDD-design.md</code></li>
+          <li>Plan 1, for review: <code>~/plans/YYYY-MM-DD-repo-ticket-slug.md</code></li>
+          <li>Setup log: <code>~/git/repo/docs/YYMMDD-setup-log.md</code></li>
+        </ul>
+      </div>
+      <div class="topic">
+        <h3>Notes</h3>
+        <p>Anything else worth keeping: a measurement, a rejected option and why, a command that is easy to forget.</p>
+        <pre>tool-status --since 2h</pre>
+      </div>
+    </div>
+  </details>
+</section>
+
+</div>
+
+<script>
+/* When the track row is wider than the page, show the jump buttons and let the keyboard scroll the row. */
+(function () {
+  var row = document.querySelector(".lanes");
+  var jump = document.querySelector(".jump");
+  if (!row) return;
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function settle() {
+    var overflows = row.scrollWidth > row.clientWidth + 1;
+    if (jump) jump.hidden = !overflows;
+    if (overflows) row.tabIndex = 0; else row.removeAttribute("tabindex");
+  }
+  if (jump) jump.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-lane]");
+    var lane = b && document.getElementById(b.dataset.lane);
+    if (lane) row.scrollTo({ left: lane.offsetLeft, behavior: reduce ? "auto" : "smooth" });
+  });
+  settle();
+  window.addEventListener("resize", settle);
+})();
+</script>

@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "letter": "b",
+  "name": "Track B name",
+  "asOf": "2026-01-05 09:00 KST",
+  "session": {
+    "id": "0000bbbb",
+    "repo": "~/git/repo-b",
+    "status": "built",
+    "pill": "Waiting for tonight",
+    "doing": "What it waits on.",
+    "next": {
+      "done": "The last run checked (01-05 06:00).",
+      "next": "Check the 01-05 22:00 run first, then resume at 01-05 22:30.",
+      "status": "Running on schedule; nothing in flight."
+    },
+    "paused": {
+      "since": "2026-01-05 07:10 KST",
+      "resume": "after the 01-05 22:00 run, from the handoff"
+    }
+  },
+  "handoff": {
+    "where": "~/git/repo-b",
+    "path": "~/plans/session-handoffs/2026-01-05-repo-b-topic-handoff.md"
+  },
+  "yours": {
+    "now": [],
+    "next": [
+      {
+        "text": "Look at the first real report",
+        "note": "When it posts, and what to compare it with."
+      }
+    ],
+    "later": [
+      {
+        "text": "A deferred choice",
+        "note": "Why it can wait, and until when."
+      }
+    ]
+  },
+  "strip": {
+    "status": "built",
+    "pill": "Built",
+    "eyebrow": "merged · not running yet",
+    "body": "What is built, and the one thing that keeps it from running."
+  },
+  "lane": {
+    "meta": "Repo `repo-b` · sessions `0000bbb1` → `0000bbbb`",
+    "done": [
+      {
+        "when": "12-20",
+        "title": "Plan 1 written",
+        "note": "Revision and review rounds."
+      },
+      {
+        "when": "12-30 18:00",
+        "status": "built",
+        "title": "Built, waiting for its first real run",
+        "note": "What the first run must show."
+      },
+      {
+        "when": "01-04 15:00",
+        "status": "ready",
+        "title": "PR #000 merged, waiting for the deploy",
+        "note": "What ships with the next release; any dev check still open."
+      }
+    ],
+    "plan": [
+      {
+        "when": "01-05 22:00",
+        "title": "First real run",
+        "note": "Which checks to read after it."
+      }
+    ]
+  }
+}
