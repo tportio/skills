@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "title": "Project Name",
-  "languages": ["en"],
+  "languages": ["en", "ko"],
   "eyebrow": "Environment · host · account",
   "summary": "Two or three sentences on what the system does, who is building it, and how the work is split. Name each session's track once here; the cards below carry the detail.",
   "asOf": "2026-01-05 09:00 KST",
@@ -59,7 +59,8 @@
       { "status": "ready", "text": "Merged, awaiting deploy" },
       { "status": "block", "text": "Blocked" },
       { "status": "todo", "text": "Not started" },
-      { "status": "temp", "text": "Temporary" }
+      { "status": "temp", "text": "Temporary" },
+      { "retire": true, "text": "Removed by this work" }
     ],
     "caption": "Two or three sentences that read the diagram for the viewer: what is live, what the dashed paths mean, and the one constraint the layout shows (here, one job at a time in the lane)."
   },

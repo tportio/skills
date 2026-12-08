@@ -22,7 +22,7 @@
   <path class="flow" d="M746,88 H804" marker-end="url(#ah)"/>
   <text class="lbl" x="775" y="82" text-anchor="middle">writes</text>
   <path class="flow todo" d="M746,150 H804" marker-end="url(#ah)"/>
-  <path class="flow todo" d="M456,296 H972 V88 H966" marker-end="url(#ah)"/>
+  <path class="flow retire" d="M456,296 H972 V88 H966" marker-end="url(#ah)"/>
   <text class="lbl" x="714" y="289" text-anchor="middle">writes until cutover</text>
   <text class="warn-t" x="631" y="266" text-anchor="middle">blocked: waiting on a dependency</text>
 
@@ -79,10 +79,11 @@
     <text class="s" x="818" y="164">planned</text>
   </g>
 
-  <g class="n-temp">
+  <g class="n-temp retire">
     <rect class="box" x="16" y="272" width="440" height="48" rx="6"/>
     <text class="t" x="28" y="292">Old host, until cutover</text>
-    <text class="s" x="28" y="310">two jobs still run here; track C retires them</text>
+    <text class="s" x="28" y="310">two jobs still run here</text>
+    <text class="rm" x="428" y="310" text-anchor="end">removed at cutover (track C)</text>
     <g class="chip-c"><circle cx="442" cy="286" r="8"/><text x="442" y="290" text-anchor="middle">C</text></g>
   </g>
 </svg>
