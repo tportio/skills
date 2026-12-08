@@ -83,6 +83,11 @@ your own track file.
 - **Resume.** A session that picks the track up removes `paused` and adds its id to `session.id`.
 - Leave `paused` out while a session works on the track, and out of a handoff written before `/compact`, where the
   same session goes on.
+- **Close.** When the track's work is finished for good (backbone 1.5.0), set `status: "done"` on the strip and on
+  the session, with a pill that says when ("Done 12-08"), and leave `paused` out: there is nothing to resume. The
+  card is drawn closed (ink edge, ✓ pill, dimmed body) and the sessions eyebrow counts it as done. Add the closing
+  step to `lane.done` with what settled it, and remove the track's `yours` items. A page on a backbone before 1.5.0
+  refuses `done`: upgrade it first (only when asked).
 
 ## Put something in the middle of the page
 
@@ -158,7 +163,8 @@ retranslate keeps its notice; never name one.
 - **Statuses** (pills, bars, dots, diagram nodes): `live` done and running or verified · `built` exists but not live,
   in progress, waiting on someone · `ready` merged into the release branch, waiting for the prod deploy (an open or
   in-review PR is still `built`) · `block` blocked, failed, or a hard date · `todo` not started · `temp` a
-  temporary arrangement. Pill text is free and specific ("Waiting for your review"). "Paused" is not a status: whether a
+  temporary arrangement · `done` finished and closed: nothing left to build, run or watch (since backbone 1.5.0; drawn
+  in ink with a ✓). Something still running or still watched stays `live`. Pill text is free and specific ("Waiting for your review"). "Paused" is not a status: whether a
   session is working on a track is `session.paused`, and the pill keeps the work's state.
 - A track keeps its letter for the life of the page. List the session chain in `lane.meta`.
 - Absolute times only: never "today" or "later". A plan with no date says what it waits on.

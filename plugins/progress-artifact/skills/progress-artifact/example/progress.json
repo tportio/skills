@@ -10,7 +10,7 @@
     "Login expires **2026-01-31 18:00 KST**"
   ],
   "deliverables": [
-    { "name": "Deliverable 1", "status": "live", "caption": "live since x.y.z" },
+    { "name": "Deliverable 1", "status": "done", "caption": "finished and closed" },
     { "name": "Deliverable 2", "status": "live", "caption": "shipped, switch off" },
     { "name": "Deliverable 3", "status": "built", "done": 38, "caption": "3 of 8 steps done" },
     { "name": "Deliverable 4", "status": "block", "caption": "blocked on a decision" },
@@ -53,6 +53,7 @@
   "shape": {
     "title": "How work moves through the system",
     "legend": [
+      { "status": "done", "text": "Done, closed" },
       { "status": "live", "text": "Live" },
       { "status": "built", "text": "Built, not live" },
       { "status": "ready", "text": "Merged, awaiting deploy" },

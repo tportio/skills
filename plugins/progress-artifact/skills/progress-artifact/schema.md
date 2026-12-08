@@ -8,7 +8,7 @@ Unknown fields are reported as problems, so a typo shows up instead of silently 
 Every string is plain text plus three marks: `` `code` ``, `**bold**`, and `{you}` (the reader's chip, for a step
 only the reader can take). Nothing else is HTML. A `body` (free sections and `more` topics) is a list of lines:
 paragraphs split by `""`, `- ` or `1. ` list items nested by two spaces, and ```` ``` ```` fences for preformatted
-text. Statuses are always one of `live`, `built`, `ready`, `block`, `todo`, `temp`. Stamps are
+text. Statuses are always one of `live`, `built`, `ready`, `block`, `todo`, `temp`, `done` (`done` since backbone 1.5.0). Stamps are
 `YYYY-MM-DD HH:MM KST`; `when` columns are `MM-DD` or `MM-DD HH:MM`, or what a plan waits on ("after plan").
 
 ## progress.json (page level)

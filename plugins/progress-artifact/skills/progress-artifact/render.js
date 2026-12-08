@@ -6,7 +6,7 @@
   "use strict";
 
   var SCHEMA = 1;
-  var STATUSES = ["live", "built", "ready", "block", "todo", "temp"];
+  var STATUSES = ["live", "built", "ready", "block", "todo", "temp", "done"];
   var LETTERS = ["a", "b", "c", "d"];
   var AS_OF = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2} KST$/;
   /* Free sections sit right after one of these modules, in this page order. Since backbone 1.1.0 the schematic comes
@@ -250,7 +250,7 @@
       nextDone: "Done", nextNext: "Next", nextStatus: "Status", nextWaits: "Waits on",
       paused: "Paused",
       pausedLine: function (since, resume) { return "since " + since + " · resumes " + resume; },
-      sessCount: function (a, p) { return a + " active · " + p + " paused"; },
+      sessCount: function (a, p, d) { return [a + " active"].concat(p ? [p + " paused"] : [], d ? [d + " done"] : []).join(" · "); },
       doingMore: function (n) { return "+" + n + " more"; }, doingHide: "Hide",
       handoff: "Latest handoff",
       handoffIn: function (w) { return "Handoff, resume in <code>" + esc(w) + "</code>"; },
@@ -282,7 +282,7 @@
       nextDone: "완료", nextNext: "다음", nextStatus: "상태", nextWaits: "기다리는 것",
       paused: "멈춤",
       pausedLine: function (since, resume) { return since + "부터 · 재개: " + resume; },
-      sessCount: function (a, p) { return "진행 중 " + a + " · 멈춤 " + p; },
+      sessCount: function (a, p, d) { return ["진행 중 " + a].concat(p ? ["멈춤 " + p] : [], d ? ["완료 " + d] : []).join(" · "); },
       doingMore: function (n) { return "외 " + n + "개"; }, doingHide: "접기",
       handoff: "최근 핸드오프",
       handoffIn: function (w) { return "핸드오프: <code>" + esc(w) + "</code> 에서 이어서 진행"; },
@@ -356,6 +356,8 @@
 
   /* ---------------------------------------------------------------- pieces */
 
+  /* A track is finished when its session says `done`, or it has no session and its strip does (backbone 1.5.0). */
+  function isDoneTrack(tr) { return (tr.session ? tr.session.status : tr.strip && tr.strip.status) === "done"; }
   function pill(st, text) { return '<span class="pill p-' + st + '">' + inl(text) + "</span>"; }
   function chip(l) { return '<span class="own own-' + l + '">' + l.toUpperCase() + "</span>"; }
   function open(id, eyebrow, title, after) {
@@ -414,9 +416,12 @@
     var latest = ls.map(function (l) { return T[l].asOf; }).sort().pop() || P.asOf;
     /* Backbone 1.4.0: a track whose session is paused (no session working on it until `resume`) gets a dimmed, dashed
        card with a ⏸ line under its title; the eyebrow counts active and paused tracks when any is paused. */
-    var isPaused = function (l) { return !!(T[l].session && T[l].session.paused); };
-    var nPaused = ls.filter(isPaused).length;
-    var count = nPaused ? " · " + esc(t("sessCount", ls.length - nPaused, nPaused)) : "";
+    /* Backbone 1.5.0: a finished track (status `done` on its session, else its strip) gets a closed card: a ✓ pill, a
+       solid accent edge and a dimmed body. Done wins over paused, and the eyebrow counts it apart from active tracks. */
+    var isDone = function (l) { return isDoneTrack(T[l]); };
+    var isPaused = function (l) { return !isDone(l) && !!(T[l].session && T[l].session.paused); };
+    var nPaused = ls.filter(isPaused).length, nDone = ls.filter(isDone).length;
+    var count = nPaused || nDone ? " · " + esc(t("sessCount", ls.length - nPaused - nDone, nPaused, nDone)) : "";
     var h = open("h-sess", esc(t("sessEyebrow")) + " · " + esc(latest) + count, esc(t("sessTitle")));
     h += '<div class="cards sessions" style="--cols:' + Math.min(ls.length + extra.length, 3) + '">';
     var list = function (items) { return "<ul>" + items.map(function (it) { return "<li>" + inl(it) + "</li>"; }).join("") + "</ul>"; };
@@ -441,8 +446,8 @@
         '<span class="fold">' + esc(t("doingHide")) + "</span></summary>" + '<div class="doing-body">' + body + "</div></details>";
     };
     ls.forEach(function (l) {
-      var tr = T[l], s = tr.session, st = tr.strip, pz = s && s.paused;
-      h += '<div class="card' + (pz ? " paused" : "") + '"><div class="top"><h3>' + chip(l) + inl(tr.name) + "</h3>" +
+      var tr = T[l], s = tr.session, st = tr.strip, dn = isDone(l), pz = !dn && s && s.paused;
+      h += '<div class="card' + (dn ? " done" : pz ? " paused" : "") + '"><div class="top"><h3>' + chip(l) + inl(tr.name) + "</h3>" +
         (s ? pill(s.status, s.pill) : pill(st.status, st.pill)) + "</div>";
       // since is "YYYY-MM-DD HH:MM KST"; the card shows "MM-DD HH:MM" (the section eyebrow carries the year)
       if (pz) h += '<div class="paused-line"><span class="ptag">⏸ ' + esc(t("paused")) + "</span> " +
@@ -541,7 +546,7 @@
 
   function lane(l, tr) {
     var ln = tr.lane, done = ln.done || [], plan = ln.plan || [];
-    var h = '<div class="lane" id="lane-' + l + '"><div class="lane-head">' + chip(l) + "<div><h3>" + inl(tr.name) + "</h3>" +
+    var h = '<div class="lane' + (isDoneTrack(tr) ? " done" : "") + '" id="lane-' + l + '"><div class="lane-head">' + chip(l) + "<div><h3>" + inl(tr.name) + "</h3>" +
       (ln.meta ? "<p>" + inl(ln.meta) + "</p>" : "") + (tr.handoff && !tr.session ? handoff(tr.handoff) : "") + "</div></div>";
     if (done.length >= 2) {
       var early = done.slice(0, -1), first = early[0].when, last = early[early.length - 1].when;
