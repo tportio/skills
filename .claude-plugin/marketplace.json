@@ -68,7 +68,7 @@
       "name": "korean-wording",
       "source": "./plugins/korean-wording",
       "description": "사람이 읽는 한국어 글(PR·티켓·커밋 메시지·배포 공지·알림 문구)의 단어 선택을 표 하나에 맞춘다. 쓰지 않기로 정한 표현, 대신 쓰는 표현, 찾는 정규식, 이유를 한 줄씩 적어 둔다.",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "keywords": ["korean", "wording", "writing", "pr", "ticket", "onda"]
     }
   ]
