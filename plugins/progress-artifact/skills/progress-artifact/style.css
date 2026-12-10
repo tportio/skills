@@ -1,6 +1,6 @@
 /* Layout: one engineering sheet. Header facts and the deliverables bar, the system's shape, one card per track (its state,
    who is on it, where to resume), what needs the reader, per-track timelines split by a "now" rule, then one collapsed text-only section for the rest.
-   Status is semantic colour (six states, the same on pills, progress bars, dots and diagram nodes); ownership is a lettered chip. */
+   Status is semantic colour (seven states, the same on pills, progress bars, dots and diagram nodes); ownership is a lettered chip. */
 :root {
   --bg: #f4f6f9;
   --surface: #ffffff;
@@ -8,13 +8,21 @@
   --muted: #5a6476;
   --line: #d3d9e3;
   /* status: live = done/running · built = exists, not live, or waiting · block = blocked/failed/hard date
-     · todo = not started · temp = temporary arrangement · ready = merged, waiting for the production deploy */
+     · todo = not started · temp = temporary arrangement · ready = merged, waiting for the production deploy
+     · done = finished and closed, nothing left to run or watch (ink with a ✓, 1.5.0; tokens --fin, since
+       --done is the built bar's share) */
   --live: #1d7f49;   --live-bg: #e3f3e9;
   --built: #a86c06;  --built-bg: #fbefd8;
   --block: #c03e0d;  --block-bg: #fde6dc;
   --todo: #646e80;   --todo-bg: #eef1f5;
   --temp: #4f5d75;   --temp-bg: #e9edf3;
   --ready: #2f5fd0;  --ready-bg: #e4ebfb;
+  --fin: #2a3140;    --fin-bg: #e4e7ed;
+  /* retire (1.6.0): a part this work removes. Not a status — it overlays one (a live box that goes away stays green).
+     `--retire` (hatch, flow, arrowhead) is the live background a step darker, so the mark sits inside the green family
+     and reads as "this green part goes"; in the dark theme the step goes the other way, since darker would vanish.
+     `--retire-ink` is a readable shade of the same green for `rm` text. */
+  --retire: #a9dabc; --retire-ink: #34794f;
   /* owners: sessions A–D, and the person reading (outlined chip) */
   --sa: #6b47c6;  --sb: #1d6fb8;  --sc: #a8327a;  --sd: #0e7c8c;  --you: #3d4452;
   --font-display: "IBM Plex Sans Condensed", "IBM Plex Sans KR", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
@@ -30,6 +38,8 @@
     --todo: #8b94a5;  --todo-bg: #1f242d;
     --temp: #a7b2c6;  --temp-bg: #232a35;
     --ready: #7ea3f5; --ready-bg: #172340;
+    --fin: #dfe4ec;   --fin-bg: #2a303b;
+    --retire: #2b6340; --retire-ink: #7fc79a;
     --sa: #a68cf5;  --sb: #5aa8e8;  --sc: #e57ab8;  --sd: #4fc3d4;  --you: #c2c9d6;
     color-scheme: dark;
   }
@@ -42,6 +52,8 @@
   --todo: #8b94a5;  --todo-bg: #1f242d;
   --temp: #a7b2c6;  --temp-bg: #232a35;
   --ready: #7ea3f5; --ready-bg: #172340;
+  --fin: #dfe4ec;   --fin-bg: #2a303b;
+  --retire: #2b6340; --retire-ink: #7fc79a;
   --sa: #a68cf5;  --sb: #5aa8e8;  --sc: #e57ab8;  --sd: #4fc3d4;  --you: #c2c9d6;
   color-scheme: dark;
 }
@@ -97,6 +109,7 @@ ol.progress .bar { height: 10px; border-radius: 3px; border: 1px solid; }
 .b-todo { background: var(--todo-bg); border-color: var(--todo); border-style: dashed; }
 .b-temp { background: var(--temp-bg); border-color: var(--temp); }
 .b-ready { background: var(--ready); border-color: var(--ready); }
+.b-done { background: var(--fin); border-color: var(--fin); }
 ol.progress .lab { font-size: 12.5px; color: var(--muted); }
 ol.progress .lab b { display: block; color: var(--fg); font-family: var(--font-display); font-size: 14px; font-weight: 600; }
 @media (max-width: 900px) { ol.progress { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; } }
@@ -166,6 +179,12 @@ details.doing > .doing-body ul, details.doing > .doing-body ol { margin: 0; padd
    dimmed body); its name, pill, the ⏸ line and the handoff (where to resume) keep full contrast. */
 .sessions .card.paused { border-style: dashed; border-color: var(--todo); background: var(--bg); }
 .sessions .card.paused > :not(.top):not(.paused-line):not(.handoff) { opacity: 0.55; }
+/* a finished track (1.5.0): status `done`. The card keeps the page's surface but closes: a solid ink edge on the left, a ✓
+   pill, and the body dimmed so open tracks read first; its name, pill and handoff keep full contrast. */
+.sessions .card.done { border-left: 4px solid var(--fin); }
+.sessions .card.done > :not(.top):not(.handoff) { opacity: 0.6; }
+.lane.done { border-left: 4px solid var(--fin); }
+.lane.done ol.steps { opacity: 0.75; }
 .sessions .paused-line { font-size: 12.5px; line-height: 1.45; color: var(--fg); }
 .sessions .paused-line .ptag {
   font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase;
@@ -176,7 +195,7 @@ details.doing > .doing-body ul, details.doing > .doing-body ol { margin: 0; padd
 .kit { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 13.5px; color: var(--muted); }
 .kit code { color: var(--fg); }
 
-/* status pills: the class is one of six; the text is free */
+/* status pills: the class is one of seven; the text is free. `done` swaps the dot for a ✓ (1.5.0). */
 .pill {
   display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
   font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1px solid;
@@ -188,6 +207,8 @@ details.doing > .doing-body ul, details.doing > .doing-body ol { margin: 0; padd
 .p-todo { color: var(--todo); background: var(--todo-bg); border-color: var(--todo); border-style: dashed; }
 .p-temp { color: var(--temp); background: var(--temp-bg); border-color: var(--temp); }
 .p-ready { color: var(--ready); background: var(--ready-bg); border-color: var(--ready); }
+.p-done { color: var(--fin); background: var(--fin-bg); border-color: var(--fin); }
+.p-done::before { content: "✓"; width: auto; height: auto; border-radius: 0; background: none; font-size: 11px; line-height: 1; }
 
 /* owner chips: a letter per session, an outlined name for the person */
 .own {
@@ -219,6 +240,7 @@ svg .n-block .box { fill: var(--block-bg); stroke: var(--block); }
 svg .n-todo .box { fill: var(--surface); stroke: var(--todo); stroke-dasharray: 5 4; }
 svg .n-temp .box { fill: var(--temp-bg); stroke: var(--temp); }
 svg .n-ready .box { fill: var(--ready-bg); stroke: var(--ready); }
+svg .n-done .box { fill: var(--fin-bg); stroke: var(--fin); stroke-width: 2; }
 svg .n-todo .t { fill: var(--muted); }
 svg .chip-a circle { fill: var(--sa); }
 svg .chip-b circle { fill: var(--sb); }
@@ -229,6 +251,18 @@ svg .flow { fill: none; stroke: currentColor; stroke-width: 1.4; }
 svg .flow.todo { stroke-dasharray: 5 4; }
 svg .flow.warn { stroke: var(--block); }
 svg .warn-t { fill: var(--block); font-size: 11px; font-weight: 600; }
+/* retire (1.6.0): render.js adds the hatch over a `.retire` group's box and a matching arrowhead to `.flow.retire`. */
+svg .retire-fill { stroke: none; pointer-events: none; }
+svg .retire-hatch { stroke: var(--retire); stroke-width: 2; }
+svg .retire .box { stroke-dasharray: none; }
+svg .flow.retire { stroke: var(--retire); stroke-width: 2.6; stroke-dasharray: none; }
+svg .retire-head { fill: var(--retire); }
+svg .rm { fill: var(--retire-ink); font-size: 11px; font-weight: 600; }
+.retire-key {
+  display: inline-block; width: 26px; height: 12px; margin-right: 6px; vertical-align: -1px; border-radius: 3px;
+  border: 1.5px solid var(--retire-ink);
+  background: var(--live-bg) repeating-linear-gradient(45deg, var(--retire) 0 2px, transparent 2px 6px);
+}
 figcaption { font-size: 13.5px; color: var(--muted); max-width: 90ch; }
 .legend { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; font-size: 13px; }
 .legend .item { display: inline-flex; align-items: center; gap: 7px; }
@@ -272,6 +306,8 @@ ol.steps .dot { width: 12px; height: 12px; border-radius: 50%; margin-top: 5px; 
 .d-todo { background: transparent; border-color: var(--todo); border-style: dashed; }
 .d-temp { background: var(--temp-bg); border-color: var(--temp); }
 .d-ready { background: var(--ready); border-color: var(--ready); }
+.d-done { background: var(--fin); border-color: var(--fin); position: relative; }
+.d-done::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--surface); font-size: 8px; font-weight: 700; line-height: 1; }
 ol.steps .what { font-size: 14px; min-width: 0; }
 ol.steps .what small { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
 ol.steps .when { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); white-space: nowrap; padding-top: 2px; font-variant-numeric: tabular-nums; }

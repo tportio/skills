@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "lang": "ko",
+  "title": "프로젝트 이름",
+  "languages": [
+    "en",
+    "ko"
+  ],
+  "eyebrow": "환경 · 호스트 · 계정",
+  "summary": "한국어 요약판입니다. 시스템이 무엇을 하는지, 누가 어떻게 나눠 만드는지를 두세 문장으로 씁니다. 트랙별 세부 내용은 영문판(EN)에 있습니다.",
+  "asOf": "2026-01-05 09:00 KST",
+  "facts": [
+    "호스트 도구 버전 **x.y.z**",
+    "로그인 만료 **2026-01-31 18:00 KST**"
+  ],
+  "deliverables": [
+    {
+      "name": "산출물 1",
+      "status": "live",
+      "caption": "x.y.z 부터 운영"
+    },
+    {
+      "name": "산출물 2",
+      "status": "live",
+      "caption": "배포됨, 스위치 꺼짐"
+    },
+    {
+      "name": "산출물 3",
+      "status": "built",
+      "done": 38,
+      "caption": "8단계 중 3단계"
+    },
+    {
+      "name": "산출물 4",
+      "status": "block",
+      "caption": "결정 대기"
+    },
+    {
+      "name": "산출물 5",
+      "status": "todo",
+      "caption": "시작 전"
+    }
+  ],
+  "tracks": [
+    "a",
+    "b",
+    "c"
+  ],
+  "shape": {
+    "title": "작업이 시스템을 지나가는 방식",
+    "legend": [
+      {
+        "status": "live",
+        "text": "운영 중"
+      },
+      {
+        "status": "todo",
+        "text": "시작 전"
+      },
+      {
+        "retire": true,
+        "text": "이 작업으로 사라짐"
+      },
+      {
+        "chip": "A",
+        "text": "트랙 A 이름"
+      },
+      {
+        "chip": "B",
+        "text": "트랙 B 이름"
+      },
+      {
+        "chip": "C",
+        "text": "트랙 C 이름"
+      }
+    ],
+    "caption": "구조도를 읽는 법을 두세 문장으로 씁니다. 한국어 요약은 보통 `file: \"shape.ko.svg\"` 로 번역한 구조도를 씁니다."
+  },
+  "sections": [
+    {
+      "id": "flow",
+      "title": "요청이 지나가는 순서",
+      "body": [
+        "1. **첫 단계.** 무엇이 일어나는지 한 문장.",
+        "2. **둘째 단계.** 다음에 일어나는 일.",
+        "3. **사라지는 것.** 이 작업이 끝나면 없어지는 경로와, 그것을 없애는 티켓."
+      ]
+    },
+    {
+      "id": "parts",
+      "title": "구성 요소별 역할과 상태",
+      "table": {
+        "columns": [
+          "구성 요소",
+          "하는 일",
+          "티켓",
+          "상태"
+        ],
+        "rows": [
+          [
+            "구성 요소 1",
+            "하는 일 한 줄",
+            "TICKET-1",
+            {
+              "status": "live",
+              "text": "운영 중"
+            }
+          ],
+          [
+            "구성 요소 2",
+            "하는 일 한 줄",
+            "TICKET-2",
+            {
+              "status": "block",
+              "text": "결정 대기"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "asks",
+      "title": "결정이 필요한 것",
+      "body": [
+        "- **질문 하나.** 답에 따라 무엇이 달라지는지."
+      ]
+    }
+  ],
+  "layout": [
+    "flow",
+    "parts",
+    "asks"
+  ],
+  "sourceHash": "975ccf1b6bce646d"
+}

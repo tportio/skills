@@ -130,7 +130,9 @@ if (progress) {
     const data = load(ko);
     if (!data || !exists(en)) continue;
     const fresh = data.sourceHash === sourceHash(en);
-    if (!fresh) notes.push(`${ko} is older than ${en}: Korean readers see English for it until it is translated again and stamped`);
+    const summary = en === "progress.json" && data.layout != null;
+    if (!fresh && summary) notes.push(`${ko} is a summary older than ${en}: Korean readers still see it, with a line saying the English page has changed; rewrite and stamp it when the news matters to them`);
+    else if (!fresh) notes.push(`${ko} is older than ${en}: Korean readers see English for it until it is translated again and stamped`);
     if (en === "progress.json") checkSet(data, tracks, ko, "progress.json");
     else {
       const l = (en.match(/^track-([a-d])\.json$/) || [])[1];

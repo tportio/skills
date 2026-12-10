@@ -6,7 +6,7 @@
   "use strict";
 
   var SCHEMA = 1;
-  var STATUSES = ["live", "built", "ready", "block", "todo", "temp"];
+  var STATUSES = ["live", "built", "ready", "block", "todo", "temp", "done"];
   var LETTERS = ["a", "b", "c", "d"];
   var AS_OF = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2} KST$/;
   /* Free sections sit right after one of these modules, in this page order. Since backbone 1.1.0 the schematic comes
@@ -14,6 +14,11 @@
      Since 1.2.0 the strip is drawn inside each track's card; `after: "strip"` still means between "your part" and the
      timelines. */
   var SLOTS = ["header", "shape", "sessions", "yours", "strip", "tracks"];
+  /* Backbone 1.6.0: a page (or its Korean summary) may set `layout`, the list of what comes under the schematic, in
+     order. Each item is one of these modules or the `id` of a free section. The header (with the deliverables bar) and
+     the schematic always come first. Without `layout` the page keeps the order above and places sections by `after`. */
+  var MODULES = ["sessions", "yours", "tracks", "more"];
+  var SECTION_ID = /^[a-z0-9][a-z0-9-]*$/;
   /* A session's next, as a labeled list in this order (backbone 1.3.0). `waits` is the only optional one. */
   var NEXT_KEYS = ["done", "next", "status", "waits"];
 
@@ -68,11 +73,19 @@
         });
       });
     };
-    var sections = function (v, where) {
+    var sectionIds = [];
+    var sections = function (v, where, placedByLayout) {
       list(v, where).forEach(function (s, i) {
         var w = where + "[" + i + "]";
-        keys(s, ["after", "eyebrow", "title", "body", "table", "svg"], w);
-        if (SLOTS.indexOf(s.after) < 0) bad(w, "`after` must be one of " + SLOTS.join(", "));
+        keys(s, ["id", "after", "eyebrow", "title", "body", "table", "svg"], w);
+        if (s.id != null) {
+          if (typeof s.id !== "string" || !SECTION_ID.test(s.id)) bad(w, "`id` is lowercase letters, digits and hyphens");
+          else if (sectionIds.indexOf(s.id) >= 0 || MODULES.indexOf(s.id) >= 0) bad(w, "`id` `" + s.id + "` is used twice or names a module");
+          else sectionIds.push(s.id);
+        }
+        if (s.after != null || !placedByLayout) {
+          if (SLOTS.indexOf(s.after) < 0) bad(w, "`after` must be one of " + SLOTS.join(", ") + (placedByLayout ? "" : " (or set `layout` and list the section's `id`)"));
+        }
         str(s, "title", w); str(s, "eyebrow", w, true);
         if (s.body == null && s.table == null && s.svg == null) bad(w, "needs at least one of `body`, `table`, `svg`");
         if (s.body != null) lines(s.body, w + ".body");
@@ -85,7 +98,8 @@
     var P = "progress.json";
     if (!progress || typeof progress !== "object") { bad(P, "is not an object"); return out; }
     keys(progress, COMMON.concat(["title", "languages", "eyebrow", "summary", "asOf", "facts", "deliverables",
-      "tracks", "shared", "kit", "stripExtra", "sections", "shape", "tracksIntro", "more"]), P);
+      "tracks", "shared", "kit", "stripExtra", "sections", "shape", "tracksIntro", "more", "layout"]), P);
+    var hasLayout = progress.layout != null;
     if (progress.schema !== SCHEMA) bad(P, "`schema` is " + progress.schema + ", this renderer reads " + SCHEMA);
     str(progress, "title", P); str(progress, "summary", P); str(progress, "eyebrow", P, true);
     str(progress, "tracksIntro", P, true);
@@ -118,7 +132,7 @@
       str(c, "title", w); status(c.status, w); str(c, "pill", w); str(c, "eyebrow", w, true); str(c, "body", w, true);
     });
 
-    sections(progress.sections, P + ".sections");
+    sections(progress.sections, P + ".sections", hasLayout);
 
     if (progress.shape != null) {
       var s = progress.shape, ws = P + ".shape";
@@ -126,8 +140,9 @@
       str(s, "title", ws); str(s, "file", ws, true); str(s, "eyebrow", ws, true); str(s, "caption", ws, true);
       list(s.legend, ws + ".legend").forEach(function (it, i) {
         var w = ws + ".legend[" + i + "]";
-        keys(it, ["status", "chip", "text"], w); str(it, "text", w);
+        keys(it, ["status", "chip", "retire", "text"], w); str(it, "text", w);
         if (it.status != null) status(it.status, w);
+        if (it.retire != null && it.retire !== true) bad(w, "`retire` is `true` (a key for parts this work removes)");
         if (it.chip != null && !/^[A-Za-z0-9]{1,2}$/.test(it.chip)) bad(w, "`chip` is one or two letters");
       });
     }
@@ -144,7 +159,7 @@
       var t = tracks && tracks[l], T = "track-" + l + ".json";
       if (!t || typeof t !== "object") { bad(T, "is missing"); return; }
       keys(t, COMMON.concat(["letter", "name", "asOf", "asOfNote", "session", "handoff", "yours", "strip", "lane", "sections"]), T);
-      sections(t.sections, T + ".sections");
+      sections(t.sections, T + ".sections", hasLayout);
       if (t.schema !== SCHEMA) bad(T, "`schema` is " + t.schema + ", this renderer reads " + SCHEMA);
       if (t.letter !== l) bad(T, "`letter` is `" + t.letter + "`, expected `" + l + "`");
       str(t, "name", T); stamp(t.asOf, T); str(t, "asOfNote", T, true);
@@ -212,6 +227,17 @@
         });
       }
     });
+
+    if (hasLayout) {
+      var seen = [];
+      list(progress.layout, P + ".layout").forEach(function (it, i) {
+        var w = P + ".layout[" + i + "]";
+        if (typeof it !== "string" || (MODULES.indexOf(it) < 0 && sectionIds.indexOf(it) < 0)) {
+          bad(w, "`" + it + "` is not one of " + MODULES.join(", ") + " or a section `id`");
+        } else if (seen.indexOf(it) >= 0) bad(w, "`" + it + "` is listed twice");
+        else seen.push(it);
+      });
+    }
     return out;
   }
 
@@ -226,7 +252,7 @@
     return out;
   }
 
-  var api = { validate: validate, svgFiles: svgFiles, SCHEMA: SCHEMA, STATUSES: STATUSES, LETTERS: LETTERS, SLOTS: SLOTS };
+  var api = { validate: validate, svgFiles: svgFiles, SCHEMA: SCHEMA, STATUSES: STATUSES, LETTERS: LETTERS, SLOTS: SLOTS, MODULES: MODULES };
   if (typeof module === "object" && module.exports) module.exports = api;
   if (typeof window === "undefined" || typeof document === "undefined") return;
 
@@ -238,6 +264,7 @@
       problems: function (n) { return "This page's data has " + n + (n === 1 ? " problem" : " problems") + ". The page shows what it could read."; },
       stale: "Korean is missing or older than the English for these parts, so they show in English:",
       pagePart: "page",
+      summaryStale: function (at) { return "The English page has changed since this summary was written (" + at + ")."; },
       trackN: function (L) { return "Track " + L; },
       asOf: "As of",
       asOfPage: "page",
@@ -250,7 +277,7 @@
       nextDone: "Done", nextNext: "Next", nextStatus: "Status", nextWaits: "Waits on",
       paused: "Paused",
       pausedLine: function (since, resume) { return "since " + since + " · resumes " + resume; },
-      sessCount: function (a, p) { return a + " active · " + p + " paused"; },
+      sessCount: function (a, p, d) { return [a + " active"].concat(p ? [p + " paused"] : [], d ? [d + " done"] : []).join(" · "); },
       doingMore: function (n) { return "+" + n + " more"; }, doingHide: "Hide",
       handoff: "Latest handoff",
       handoffIn: function (w) { return "Handoff, resume in <code>" + esc(w) + "</code>"; },
@@ -270,6 +297,7 @@
       problems: function (n) { return "이 페이지 데이터에 문제가 " + n + "개 있습니다. 읽을 수 있는 부분만 보여 줍니다."; },
       stale: "다음 부분은 한국어 번역이 없거나 영어 원문보다 오래되어 영어로 보여 줍니다:",
       pagePart: "페이지 공통",
+      summaryStale: function (at) { return "이 요약을 쓴 뒤(" + at + ") 영문 페이지가 바뀌었습니다. 최신 내용은 EN 에서 봅니다."; },
       trackN: function (L) { return "트랙 " + L; },
       asOf: "기준 시각:",
       asOfPage: "페이지",
@@ -282,7 +310,7 @@
       nextDone: "완료", nextNext: "다음", nextStatus: "상태", nextWaits: "기다리는 것",
       paused: "멈춤",
       pausedLine: function (since, resume) { return since + "부터 · 재개: " + resume; },
-      sessCount: function (a, p) { return "진행 중 " + a + " · 멈춤 " + p; },
+      sessCount: function (a, p, d) { return ["진행 중 " + a].concat(p ? ["멈춤 " + p] : [], d ? ["완료 " + d] : []).join(" · "); },
       doingMore: function (n) { return "외 " + n + "개"; }, doingHide: "접기",
       handoff: "최근 핸드오프",
       handoffIn: function (w) { return "핸드오프: <code>" + esc(w) + "</code> 에서 이어서 진행"; },
@@ -356,6 +384,8 @@
 
   /* ---------------------------------------------------------------- pieces */
 
+  /* A track is finished when its session says `done`, or it has no session and its strip does (backbone 1.5.0). */
+  function isDoneTrack(tr) { return (tr.session ? tr.session.status : tr.strip && tr.strip.status) === "done"; }
   function pill(st, text) { return '<span class="pill p-' + st + '">' + inl(text) + "</span>"; }
   function chip(l) { return '<span class="own own-' + l + '">' + l.toUpperCase() + "</span>"; }
   function open(id, eyebrow, title, after) {
@@ -414,9 +444,12 @@
     var latest = ls.map(function (l) { return T[l].asOf; }).sort().pop() || P.asOf;
     /* Backbone 1.4.0: a track whose session is paused (no session working on it until `resume`) gets a dimmed, dashed
        card with a ⏸ line under its title; the eyebrow counts active and paused tracks when any is paused. */
-    var isPaused = function (l) { return !!(T[l].session && T[l].session.paused); };
-    var nPaused = ls.filter(isPaused).length;
-    var count = nPaused ? " · " + esc(t("sessCount", ls.length - nPaused, nPaused)) : "";
+    /* Backbone 1.5.0: a finished track (status `done` on its session, else its strip) gets a closed card: a ✓ pill, a
+       solid accent edge and a dimmed body. Done wins over paused, and the eyebrow counts it apart from active tracks. */
+    var isDone = function (l) { return isDoneTrack(T[l]); };
+    var isPaused = function (l) { return !isDone(l) && !!(T[l].session && T[l].session.paused); };
+    var nPaused = ls.filter(isPaused).length, nDone = ls.filter(isDone).length;
+    var count = nPaused || nDone ? " · " + esc(t("sessCount", ls.length - nPaused - nDone, nPaused, nDone)) : "";
     var h = open("h-sess", esc(t("sessEyebrow")) + " · " + esc(latest) + count, esc(t("sessTitle")));
     h += '<div class="cards sessions" style="--cols:' + Math.min(ls.length + extra.length, 3) + '">';
     var list = function (items) { return "<ul>" + items.map(function (it) { return "<li>" + inl(it) + "</li>"; }).join("") + "</ul>"; };
@@ -441,8 +474,8 @@
         '<span class="fold">' + esc(t("doingHide")) + "</span></summary>" + '<div class="doing-body">' + body + "</div></details>";
     };
     ls.forEach(function (l) {
-      var tr = T[l], s = tr.session, st = tr.strip, pz = s && s.paused;
-      h += '<div class="card' + (pz ? " paused" : "") + '"><div class="top"><h3>' + chip(l) + inl(tr.name) + "</h3>" +
+      var tr = T[l], s = tr.session, st = tr.strip, dn = isDone(l), pz = !dn && s && s.paused;
+      h += '<div class="card' + (dn ? " done" : pz ? " paused" : "") + '"><div class="top"><h3>' + chip(l) + inl(tr.name) + "</h3>" +
         (s ? pill(s.status, s.pill) : pill(st.status, st.pill)) + "</div>";
       // since is "YYYY-MM-DD HH:MM KST"; the card shows "MM-DD HH:MM" (the section eyebrow carries the year)
       if (pz) h += '<div class="paused-line"><span class="ptag">⏸ ' + esc(t("paused")) + "</span> " +
@@ -508,13 +541,28 @@
   function renderSections(slot, P, T, L) {
     var all = (P.sections || []).slice();
     L.forEach(function (l) { all = all.concat(T[l].sections || []); });
-    return all.filter(function (s) { return s.after === slot; }).map(function (s) {
-      var id = "h-sec-" + (++sectionCount);
-      var h = open(id, s.eyebrow ? inl(s.eyebrow) : "", inl(s.title));
-      if (s.body != null) h += '<div class="section-body">' + blocks(s.body) + "</div>";
-      if (s.table) h += tableHtml(s.table);
-      if (s.svg) h += '<figure><div class="diagram-scroll free" data-svg="' + esc(s.svg) + '"></div></figure>';
-      return h + "</section>";
+    return all.filter(function (s) { return s.after === slot; }).map(renderSection).join("");
+  }
+  function renderSection(s) {
+    var id = "h-sec-" + (++sectionCount);
+    var h = open(id, s.eyebrow ? inl(s.eyebrow) : "", inl(s.title));
+    if (s.body != null) h += '<div class="section-body">' + blocks(s.body) + "</div>";
+    if (s.table) h += tableHtml(s.table);
+    if (s.svg) h += '<figure><div class="diagram-scroll free" data-svg="' + esc(s.svg) + '"></div></figure>';
+    return h + "</section>";
+  }
+  /* Backbone 1.6.0: what comes under the schematic when the page sets `layout`. */
+  function renderLayout(P, T, L) {
+    var all = (P.sections || []).slice();
+    L.forEach(function (l) { all = all.concat(T[l].sections || []); });
+    var byId = {};
+    all.forEach(function (s) { if (s && s.id) byId[s.id] = s; });
+    return (P.layout || []).map(function (it) {
+      if (it === "sessions") return renderSessions(P, T, L);
+      if (it === "yours") return renderYours(P, T, L);
+      if (it === "tracks") return renderTracks(P, T, L);
+      if (it === "more") return renderMore(P);
+      return byId[it] ? renderSection(byId[it]) : "";
     }).join("");
   }
 
@@ -525,9 +573,16 @@
     h += '<figure><div class="diagram-scroll" data-svg="' + esc(s.file || "shape.svg") + '"></div>';
     var leg = s.legend || [], items = [];
     leg.filter(function (i) { return i.status; }).forEach(function (i) { items.push('<span class="item">' + pill(i.status, i.text) + "</span>"); });
-    L.forEach(function (l) { items.push('<span class="item">' + chip(l) + " " + inl(T[l].name) + "</span>"); });
-    leg.filter(function (i) { return !i.status; }).forEach(function (i) {
-      items.push('<span class="item">' + (i.chip ? '<span class="own own-key">' + esc(i.chip) + "</span> " : "") + inl(i.text) + "</span>");
+    leg.filter(function (i) { return i.retire; }).forEach(function (i) {
+      items.push('<span class="item"><span class="retire-key" aria-hidden="true"></span>' + inl(i.text) + "</span>");
+    });
+    /* A `{chip, text}` key that names a track letter replaces that track's generated chip (1.6.0), so a Korean
+       summary can name the tracks without translating their files. */
+    var named = function (l) { return leg.some(function (i) { return i.chip && i.chip.toLowerCase() === l; }); };
+    L.forEach(function (l) { if (!named(l)) items.push('<span class="item">' + chip(l) + " " + inl(T[l].name) + "</span>"); });
+    leg.filter(function (i) { return !i.status && !i.retire; }).forEach(function (i) {
+      var own = i.chip && L.indexOf(i.chip.toLowerCase()) >= 0 ? chip(i.chip.toLowerCase()) : i.chip ? '<span class="own own-key">' + esc(i.chip) + "</span>" : "";
+      items.push('<span class="item">' + (own ? own + " " : "") + inl(i.text) + "</span>");
     });
     h += '<div class="legend" aria-label="' + esc(t("legend")) + '">' + items.join("") + "</div>";
     if (s.caption) h += "<figcaption>" + inl(s.caption) + "</figcaption>";
@@ -541,7 +596,7 @@
 
   function lane(l, tr) {
     var ln = tr.lane, done = ln.done || [], plan = ln.plan || [];
-    var h = '<div class="lane" id="lane-' + l + '"><div class="lane-head">' + chip(l) + "<div><h3>" + inl(tr.name) + "</h3>" +
+    var h = '<div class="lane' + (isDoneTrack(tr) ? " done" : "") + '" id="lane-' + l + '"><div class="lane-head">' + chip(l) + "<div><h3>" + inl(tr.name) + "</h3>" +
       (ln.meta ? "<p>" + inl(ln.meta) + "</p>" : "") + (tr.handoff && !tr.session ? handoff(tr.handoff) : "") + "</div></div>";
     if (done.length >= 2) {
       var early = done.slice(0, -1), first = early[0].when, last = early[early.length - 1].when;
@@ -578,8 +633,9 @@
       "</div></details></section>";
   }
 
-  function banner(problems, notices) {
+  function banner(problems, notices, summaryStale) {
     var h = "";
+    if (summaryStale) h += '<div class="notice">' + esc(t("summaryStale", summaryStale)) + "</div>";
     if (problems.length) {
       h += '<div class="problems" role="alert"><b>' + esc(t("problems", problems.length)) + "</b><ul>" +
         problems.map(function (p) { return "<li>" + inl(p) + "</li>"; }).join("") + "</ul></div>";
@@ -613,7 +669,7 @@
   }
 
   function load() {
-    var problems = [], notices = [];
+    var problems = [], notices = [], summaryStale = null;
     return fetchFile("progress.json").then(function (pf) {
       var progress = parse("progress.json", pf);
       var letters = Array.isArray(progress.tracks) ? progress.tracks.filter(function (l) { return LETTERS.indexOf(l) >= 0; }) : [];
@@ -626,24 +682,35 @@
       })).then(function () {
         var view = { progress: progress, tracks: tracks };
         if (lang !== "ko" || languages.indexOf("ko") < 0) return view;
-        /* Korean: use a *.ko.json copy only when its sourceHash matches the English file it was made from. */
+        /* Korean: use a *.ko.json copy only when its sourceHash matches the English file it was made from.
+           Backbone 1.6.0: a progress.ko.json with `layout` is a summary, not a translation. It is shown even when the
+           English has moved on, with one line saying so, and Korean copies of tracks it does not draw are not needed. */
         view = { progress: progress, tracks: Object.assign({}, tracks) };
-        var parts = [{ base: "progress", f: pf, l: null }].concat(letters.filter(function (l) { return files[l]; }).map(function (l) {
-          return { base: "track-" + l, f: files[l], l: l };
-        }));
-        return Promise.all(parts.map(function (p) {
-          return Promise.all([fetchFile(p.base + ".ko.json", true), hash(p.f.bytes)]).then(function (r) {
-            var ko = null;
-            if (r[0]) { try { ko = JSON.parse(r[0].text); } catch (e) { ko = null; } }
-            if (ko && ko.sourceHash === r[1]) { if (p.l) view.tracks[p.l] = ko; else view.progress = ko; return null; }
-            return p.l ? t("trackN", p.l.toUpperCase()) : t("pagePart");
-          });
-        })).then(function (labels) {
+        var koOf = function (f) {
+          if (!f) return null;
+          try { return JSON.parse(f.text); } catch (e) { return null; }
+        };
+        return Promise.all([fetchFile("progress.ko.json", true), hash(pf.bytes)]).then(function (r) {
+          var ko = koOf(r[0]), shown = true;
+          if (ko && ko.layout != null) {
+            view.progress = ko;
+            if (ko.sourceHash !== r[1]) summaryStale = ko.asOf || "?";
+            shown = ko.layout.some(function (it) { return ["sessions", "yours", "tracks"].indexOf(it) >= 0; });
+          } else if (ko && ko.sourceHash === r[1]) view.progress = ko;
+          else notices.push(t("pagePart"));
+          return Promise.all(letters.filter(function (l) { return files[l]; }).map(function (l) {
+            return Promise.all([fetchFile("track-" + l + ".ko.json", true), hash(files[l].bytes)]).then(function (rt) {
+              var kt = koOf(rt[0]);
+              if (kt && kt.sourceHash === rt[1]) { view.tracks[l] = kt; return null; }
+              return shown ? t("trackN", l.toUpperCase()) : null;
+            });
+          }));
+        }).then(function (labels) {
           labels.forEach(function (x) { if (x) notices.push(x); });
           return view;
         });
       }).then(function (view) {
-        return { view: view, letters: letters, languages: languages, problems: problems, notices: notices };
+        return { view: view, letters: letters, languages: languages, problems: problems, notices: notices, summaryStale: summaryStale };
       });
     });
   }
@@ -670,7 +737,44 @@
           if (v !== a.value) a.value = v;
         });
       });
+      markRetired(svg, doc, prefix);
       return document.importNode(svg, true);
+    });
+  }
+
+  /* Backbone 1.6.0: parts this work removes. A node group with class `retire` keeps its status colours and gets a
+     hatch drawn over its box; a `flow retire` path is drawn in the retire colour with its own arrowhead. The pattern
+     and the marker are added here so a diagram only has to name the class. */
+  function markRetired(svg, doc, prefix) {
+    var retired = Array.prototype.slice.call(svg.querySelectorAll(".retire"));
+    if (!retired.length) return;
+    var NS = "http://www.w3.org/2000/svg";
+    var el = function (name, attrs) {
+      var n = doc.createElementNS(NS, name);
+      Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+      return n;
+    };
+    var defs = svg.querySelector("defs");
+    if (!defs) defs = svg.insertBefore(el("defs", {}), svg.firstChild);
+    var hid = prefix + "retire-hatch", mid = prefix + "retire-ah";
+    var pat = el("pattern", { id: hid, patternUnits: "userSpaceOnUse", width: "7", height: "7", patternTransform: "rotate(45)" });
+    pat.appendChild(el("line", { "class": "retire-hatch", x1: "0", y1: "0", x2: "0", y2: "7" }));
+    var mk = el("marker", { id: mid, viewBox: "0 0 8 8", refX: "7.5", refY: "4", markerWidth: "8", markerHeight: "8", orient: "auto-start-reverse" });
+    mk.appendChild(el("path", { "class": "retire-head", d: "M0,0 L8,4 L0,8 z" }));
+    defs.appendChild(pat); defs.appendChild(mk);
+    retired.forEach(function (n) {
+      var cls = " " + (n.getAttribute("class") || "") + " ";
+      if (cls.indexOf(" flow ") >= 0) {
+        ["marker-end", "marker-start"].forEach(function (a) { if (n.getAttribute(a)) n.setAttribute(a, "url(#" + mid + ")"); });
+        return;
+      }
+      var box = n.querySelector(".box");
+      if (!box) return;
+      var over = box.cloneNode(false);
+      over.setAttribute("class", "retire-fill");
+      over.setAttribute("fill", "url(#" + hid + ")");
+      over.removeAttribute("id");
+      box.parentNode.insertBefore(over, box.nextSibling);
     });
   }
 
@@ -730,7 +834,11 @@
         if (P.title) document.title = P.title;
         sectionCount = 0;
         var after = function (slot) { return renderSections(slot, P, T, L); };
-        page.innerHTML = banner(problems, st.notices) +
+        if (P.layout) {
+          /* 1.6.0: the header and the schematic are fixed; `layout` decides everything under them. */
+          page.innerHTML = banner(problems, st.notices, st.summaryStale) +
+            renderHeader(P, T, L, st.languages) + renderShape(P, T, L) + renderLayout(P, T, L);
+        } else page.innerHTML = banner(problems, st.notices, st.summaryStale) +
           renderHeader(P, T, L, st.languages) + after("header") +
           renderShape(P, T, L) + after("shape") +
           renderSessions(P, T, L) + after("sessions") +

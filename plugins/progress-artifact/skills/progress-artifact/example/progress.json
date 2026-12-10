@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "title": "Project Name",
-  "languages": ["en"],
+  "languages": ["en", "ko"],
   "eyebrow": "Environment · host · account",
   "summary": "Two or three sentences on what the system does, who is building it, and how the work is split. Name each session's track once here; the cards below carry the detail.",
   "asOf": "2026-01-05 09:00 KST",
@@ -10,7 +10,7 @@
     "Login expires **2026-01-31 18:00 KST**"
   ],
   "deliverables": [
-    { "name": "Deliverable 1", "status": "live", "caption": "live since x.y.z" },
+    { "name": "Deliverable 1", "status": "done", "caption": "finished and closed" },
     { "name": "Deliverable 2", "status": "live", "caption": "shipped, switch off" },
     { "name": "Deliverable 3", "status": "built", "done": 38, "caption": "3 of 8 steps done" },
     { "name": "Deliverable 4", "status": "block", "caption": "blocked on a decision" },
@@ -53,12 +53,14 @@
   "shape": {
     "title": "How work moves through the system",
     "legend": [
+      { "status": "done", "text": "Done, closed" },
       { "status": "live", "text": "Live" },
       { "status": "built", "text": "Built, not live" },
       { "status": "ready", "text": "Merged, awaiting deploy" },
       { "status": "block", "text": "Blocked" },
       { "status": "todo", "text": "Not started" },
-      { "status": "temp", "text": "Temporary" }
+      { "status": "temp", "text": "Temporary" },
+      { "retire": true, "text": "Removed by this work" }
     ],
     "caption": "Two or three sentences that read the diagram for the viewer: what is live, what the dashed paths mean, and the one constraint the layout shows (here, one job at a time in the lane)."
   },

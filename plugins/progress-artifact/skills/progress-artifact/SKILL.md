@@ -31,7 +31,7 @@ List the artifact's files (`Artifact` `action: "list"`, `scope: "files"`, `url`)
 | `progress.json` | whoever moves page-level facts | Header, deliverables bar, Shared row, kit, page sections, shape caption, `more`. |
 | `track-<letter>.json` | that track's session | Its track card (session, strip, handoff), its "your part" row, lane, its sections. |
 | `shape.svg`, other `*.svg` | the page | Diagrams. |
-| `*.ko.json` | written only on request | Korean copies of data files. |
+| `*.ko.json` | written only on request | Korean summary (`progress.ko.json` with `layout`) or Korean copies of data files. |
 
 All files sit in one flat folder; there are no subfolders. A session edits its own track file. It touches
 `progress.json` only when a deliverable, the Shared row or a page-level fact changes.
@@ -83,6 +83,25 @@ your own track file.
 - **Resume.** A session that picks the track up removes `paused` and adds its id to `session.id`.
 - Leave `paused` out while a session works on the track, and out of a handoff written before `/compact`, where the
   same session goes on.
+- **Close.** When the track's work is finished for good (backbone 1.5.0), set `status: "done"` on the strip and on
+  the session, with a pill that says when ("Done 12-08"), and leave `paused` out: there is nothing to resume. The
+  card is drawn closed (ink edge, ✓ pill, dimmed body) and the sessions eyebrow counts it as done. Add the closing
+  step to `lane.done` with what settled it, and remove the track's `yours` items. A page on a backbone before 1.5.0
+  refuses `done`: upgrade it first (only when asked).
+
+## Choose what comes under the schematic (`layout`)
+
+The header with the deliverables bar and the schematic are fixed. To choose what follows them, set `layout` in
+`progress.json` (or in a Korean summary): module names (`sessions`, `yours`, `tracks`, `more`) and section `id`s, in
+order. Without it the page keeps the fixed order. A page whose readers only need the structure (a finished epic, a
+summary for another team) lists a few sections and leaves the track modules out.
+
+## Mark what this work removes
+
+In the schematic, a part that is live now and goes away when the work is done is marked `retire` (since 1.6.0):
+hatched box and a solid flow in the live background a step darker, `rm` text in a readable shade of that green for part of a box, and the ticket that removes it. Details in
+`schema.md` under "SVG files". Don't show it with a dashed line or `temp`: a dash means new, and `temp` is a
+stopgap, not something this work deletes.
 
 ## Put something in the middle of the page
 
@@ -114,7 +133,30 @@ it or move its text into `more`.
 
 Pages are English. Write and update only the English files unless the user asks for Korean.
 
-When asked:
+### Korean summary (the usual request, since backbone 1.6.0)
+
+A summary for Korean readers who want the structure and the state, not every session's detail. The 한국어 button
+shows it in place of the English page.
+
+1. Make sure `progress.json` `languages` includes `"ko"`.
+2. Write `progress.ko.json` with `"lang": "ko"`: title, eyebrow, summary, facts and deliverables in Korean, `tracks`
+   as in English, a `shape` with `file: "shape.ko.svg"` and a Korean legend (name the tracks with `{chip: "A", text}`
+   keys), free `sections` with an `id` each, and `layout` listing them in order. Pick the sections the work needs;
+   the usual ones are how a request moves through the system (a numbered list), the parts and their state (a table
+   with status pills), and what the reader must decide. Add `yours`, `tracks` or `more` to `layout` only if you also
+   translate the track files they draw.
+3. Copy `shape.svg` to `shape.ko.svg` and translate its labels; identifiers stay in English. Check the width of
+   every Korean label against its box.
+4. Follow `korean-wording` (and `fluent-korean` if installed). Prose is 합니다체.
+5. `tool.mjs stamp <dir> progress.ko.json`, `check`, then publish `progress.ko.json`, `shape.ko.svg` and
+   `progress.json` if step 1 changed it.
+
+After an English update the summary stays on screen with a line saying the English page has changed. Rewrite it when
+the user asks, or when the news would change what a Korean reader decides.
+
+### Korean translation (full copies)
+
+When asked for a full translation instead:
 
 1. Make sure `progress.json` `languages` includes `"ko"`. Change it before stamping.
 2. Translate each requested English file in full into `<name>.ko.json`. Statuses, letters, dates, paths and
@@ -158,7 +200,8 @@ retranslate keeps its notice; never name one.
 - **Statuses** (pills, bars, dots, diagram nodes): `live` done and running or verified · `built` exists but not live,
   in progress, waiting on someone · `ready` merged into the release branch, waiting for the prod deploy (an open or
   in-review PR is still `built`) · `block` blocked, failed, or a hard date · `todo` not started · `temp` a
-  temporary arrangement. Pill text is free and specific ("Waiting for your review"). "Paused" is not a status: whether a
+  temporary arrangement · `done` finished and closed: nothing left to build, run or watch (since backbone 1.5.0; drawn
+  in ink with a ✓). Something still running or still watched stays `live`. Pill text is free and specific ("Waiting for your review"). "Paused" is not a status: whether a
   session is working on a track is `session.paused`, and the pill keeps the work's state.
 - A track keeps its letter for the life of the page. List the session chain in `lane.meta`.
 - Absolute times only: never "today" or "later". A plan with no date says what it waits on.
@@ -188,4 +231,6 @@ asks to upgrade them. In the `tportio/skills` repo, bump the plugin `version` in
 | Writing the as-of line, `--segs`, jump buttons or "N earlier steps" by hand | The renderer computes them. |
 | Updating `*.ko.json` along with an English update | Korean is updated only on request. |
 | Naming a `*.ko.json` in `stamp` that you did not retranslate | The stale Korean would show as current. Name only this round's translations. |
+| Dashing a flow, or greying a box, that this work removes | Mark it `retire` (hatched, pale green flow) and name the ticket that removes it. |
+| Translating every file when the reader wants a Korean overview | Write a Korean summary: `progress.ko.json` with `layout`. |
 | Upgrading a backbone during a routine update | Upgrade only when asked. |
